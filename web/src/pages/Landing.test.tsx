@@ -52,4 +52,12 @@ describe('Landing', () => {
     expect(screen.getByText('Publicação de exemplo')).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Resumo diário de exemplo' })).toBeInTheDocument()
   })
+
+  it('no rodapé avisa a responsabilidade e liga Termos e Privacidade', () => {
+    renderizar()
+    expect(screen.getByText(/A conferência no processo e o cumprimento do prazo são de responsabilidade do advogado/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Termos' })).toHaveAttribute('href', '/termos')
+    expect(screen.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade')
+  })
 })
+

@@ -182,9 +182,30 @@ describe('acesso à aplicação', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Criar conta' }))
     await userEvent.type(screen.getByLabelText('E-mail'), 'nova@exemplo.com')
     await userEvent.type(screen.getByLabelText('Senha'), 'senhaforte1')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(await screen.findByText(/Enviamos um link de confirmação/)).toBeInTheDocument()
   })
+
+  it('cadastro sem aceite dos termos não chama o signUp', async () => {
+    renderizar('/login?criar=1')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'nova@exemplo.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'senhaforte1')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(auth.signUp).not.toHaveBeenCalled()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Aceite os Termos/)
+  })
+
+  it('visitante lê os Termos sem sessão', async () => {
+    renderizar('/termos')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()
+  })
+
+  it('visitante lê a Privacidade sem sessão', async () => {
+    renderizar('/privacidade')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeInTheDocument()
+  })
+
 
   it('com sessão mostra o shell com as seções e o e-mail da conta', async () => {
     auth.session = { user: { id: 'advogada-1', email: 'ana@exemplo.com' } }

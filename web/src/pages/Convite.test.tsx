@@ -65,6 +65,7 @@ describe('página do convite', () => {
     expect(await screen.findByRole('heading', { name: 'Convite para Escritório da Ana' })).toBeInTheDocument()
     expect(screen.getByText('Assistente')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Crie uma senha'), 'senhaforte1')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Li e aceito/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(estado.signUp).toHaveBeenCalledWith({
       email: 'carla@exemplo.com',

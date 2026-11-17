@@ -1,6 +1,7 @@
 import type { AuthError } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import AceiteLegal from '../components/AceiteLegal'
 import BotaoInstalarApp from '../components/InstalarApp'
 import { alertaAviso, alertaErro, alertaOk, botaoPrimario, campo, rotulo } from '../components/ui'
 import { rotaInicial } from '../domain/acesso'
@@ -28,6 +29,7 @@ export default function Login() {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [aceite, setAceite] = useState(false)
 
   if (sessao) return <Navigate to={rotaInicial(papel, atuacao !== null)} replace />
 
@@ -38,6 +40,10 @@ export default function Login() {
     setAviso(null)
     if (modo === 'criar' && senha.length < 8) {
       setErro('Use uma senha com pelo menos 8 caracteres.')
+      return
+    }
+    if (modo === 'criar' && !aceite) {
+      setErro('Aceite os Termos de uso e a Política de privacidade para criar a conta.')
       return
     }
     setOcupado(true)
@@ -132,6 +138,7 @@ export default function Login() {
             onChange={(e) => setSenha(e.target.value)}
           />
         </div>
+        {modo === 'criar' && <AceiteLegal aceito={aceite} onChange={setAceite} />}
         <button
           type="submit"
           className={`${botaoPrimario} w-full`}
@@ -148,6 +155,7 @@ export default function Login() {
               setModo(modo === 'entrar' ? 'criar' : 'entrar')
               setErro(null)
               setAviso(null)
+              setAceite(false)
             }}
           >
             {modo === 'entrar' ? 'Criar conta' : 'Entrar'}

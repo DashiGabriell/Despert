@@ -12,6 +12,7 @@ import AreaDev from './pages/dev/AreaDev'
 import PaginaDev from './pages/dev/PaginaDev'
 import Equipe from './pages/Equipe'
 import Historico from './pages/Historico'
+import DocumentoLegal from './pages/DocumentoLegal'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Monitoramento from './pages/Monitoramento'
@@ -30,6 +31,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Inicio />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/termos" element={<DocumentoLegal />} />
+      <Route path="/privacidade" element={<DocumentoLegal />} />
       <Route path="/convite/:token" element={<Convite />} />
       <Route path="/dashitecnology" element={<AreaDev />}>
         <Route index element={<Navigate to="visao-geral" replace />} />

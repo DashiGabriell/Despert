@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import AgendaContagem from '../components/AgendaContagem'
+import LinksLegais from '../components/LinksLegais'
+import { AVISO_RESPONSABILIDADE } from '../domain/legal'
 import { ROTULO_PLANO, PLANOS } from '../domain/planos'
 import { comparacaoDosPlanos, faixaDeUsuarios, formatarPreco, PRECO_MENSAL } from '../domain/precos'
 import type { Plano } from '../lib/database.types'
@@ -31,6 +33,10 @@ const PERGUNTAS: readonly [string, string][] = [
     'Você tem 15 dias para regularizar: nos 5 primeiros tudo funciona, com aviso; depois a conta fica somente leitura, com o robô ainda buscando e avisando. Passado o dia 15, o robô para e você continua lendo e exportando seus dados. Nada é apagado.',
   ],
     ['Como é o pagamento?', 'Mensal, por Pix ou cartão, na página do Asaas. Ainda não há plano anual.'],
+  [
+    'O Despert garante que eu não perco o prazo?',
+    'Não. O Despert estima o vencimento a partir do DJEN e das regras que você cadastra, e marca “Para conferir” quando o texto não dá segurança. A conferência no processo e o cumprimento do prazo continuam sendo do advogado.',
+  ],
 ]
 
 function Selo({ className = '' }: { className?: string }) {
@@ -359,12 +365,16 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-line max-md:pb-[calc(5rem+var(--safe-bottom))]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-6 text-sm text-muted">
-          <Selo className="size-7" />
-          <span className="mr-auto">© {new Date().getFullYear()} Despert · Monitor de prazos · DJEN</span>
-          <Link to="/login" className="font-semibold text-ink hover:text-primary">
-            Entrar
-          </Link>
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 text-sm text-muted">
+          <p className="max-w-[70ch] text-xs leading-relaxed text-muted">{AVISO_RESPONSABILIDADE}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Selo className="size-7" />
+            <span className="mr-auto">© {new Date().getFullYear()} Despert · Monitor de prazos · DJEN</span>
+            <LinksLegais />
+            <Link to="/login" className="font-semibold text-ink hover:text-primary">
+              Entrar
+            </Link>
+          </div>
         </div>
       </footer>
 

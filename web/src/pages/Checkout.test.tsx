@@ -70,4 +70,11 @@ describe('Checkout', () => {
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
     expect(screen.getByText('Só o Administrador da organização contrata o plano.')).toBeInTheDocument()
   })
+
+  it('liga Termos e Privacidade na contratação', () => {
+    renderizar()
+    expect(screen.getByRole('link', { name: 'Termos de uso' })).toHaveAttribute('href', '/termos')
+    expect(screen.getByRole('link', { name: 'Política de privacidade' })).toHaveAttribute('href', '/privacidade')
+  })
 })
+

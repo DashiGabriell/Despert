@@ -3,6 +3,7 @@ import { formatarData, formatarDataHora } from '../domain/datas'
 import type { DataISO, OpcoesDias } from '../domain/dias'
 import { montarAtualizacao, recalcularVencimento, type AtualizacaoPrazo } from '../domain/edicao'
 import { nomeDoMembro } from '../domain/equipe'
+import { AVISO_RESPONSABILIDADE_CURTO } from '../domain/legal'
 import { ROTULO_STATUS } from '../domain/selo'
 import { emAberto, precisaConferir, type StatusPrazo } from '../domain/urgencia'
 import { lerDias } from '../domain/validacao'
@@ -189,6 +190,7 @@ export default function ModalPrazo({
           publicação e ajuste os dias ou mude o status para Pendente.
         </div>
       )}
+      <p className={`${dica} mb-4`}>{AVISO_RESPONSABILIDADE_CURTO}</p>
 
       <div className="mb-5 grid grid-cols-1 gap-x-5 gap-y-3 text-sm sm:grid-cols-3">
         <Info titulo="Tribunal">{prazo.tribunal}</Info>

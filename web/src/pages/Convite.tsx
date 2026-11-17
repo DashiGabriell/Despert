@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import AceiteLegal from '../components/AceiteLegal'
 import { alertaAviso, alertaErro, alertaOk, botao, botaoPrimario, campo, rotulo } from '../components/ui'
 import { chaves, cliente } from '../data/queries'
 import { ROTULO_PAPEL } from '../domain/equipe'
@@ -144,6 +145,7 @@ function Entrar({ token, email }: { token: string; email: string }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [aceite, setAceite] = useState(false)
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -152,6 +154,10 @@ function Entrar({ token, email }: { token: string; email: string }) {
     setAviso(null)
     if (modo === 'criar' && senha.length < 8) {
       setErro('Use uma senha com pelo menos 8 caracteres.')
+      return
+    }
+    if (modo === 'criar' && !aceite) {
+      setErro('Aceite os Termos de uso e a Política de privacidade para criar a conta.')
       return
     }
     setOcupado(true)
@@ -198,6 +204,7 @@ function Entrar({ token, email }: { token: string; email: string }) {
           onChange={(e) => setSenha(e.target.value)}
         />
       </div>
+      {modo === 'criar' && <AceiteLegal aceito={aceite} onChange={setAceite} id="aceite-legal-convite" />}
       <button type="submit" className={`${botaoPrimario} w-full`} disabled={ocupado || !supabase}>
         {ocupado ? 'Aguarde…' : modo === 'criar' ? 'Criar conta' : 'Entrar'}
       </button>
@@ -209,6 +216,7 @@ function Entrar({ token, email }: { token: string; email: string }) {
             setModo(modo === 'criar' ? 'entrar' : 'criar')
             setErro(null)
             setAviso(null)
+            setAceite(false)
           }}
         >
           {modo === 'criar' ? 'Já tenho conta' : 'Ainda não tenho conta'}

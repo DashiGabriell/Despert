@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { alertaErro, botaoPrimario, dica } from '../components/ui'
 import { abrirPagamento, useContratar } from '../data/checkout'
 import { planoMenor, podeContratar } from '../domain/checkout'
+import { AVISO_RESPONSABILIDADE_CURTO } from '../domain/legal'
 import { PLANOS, ROTULO_PLANO } from '../domain/planos'
 import { faixaDeUsuarios, formatarPreco, PRECO_MENSAL } from '../domain/precos'
 import type { Plano } from '../lib/database.types'
@@ -97,6 +98,17 @@ export default function Checkout() {
         <Link to="/configuracoes" className="font-semibold text-primary hover:underline">
           Voltar às configurações
         </Link>
+      </p>
+      <p className="mt-4 max-w-[62ch] text-xs leading-relaxed text-muted">
+        Ao contratar, você concorda com os{' '}
+        <Link to="/termos" className="font-semibold text-primary hover:underline">
+          Termos de uso
+        </Link>{' '}
+        e a{' '}
+        <Link to="/privacidade" className="font-semibold text-primary hover:underline">
+          Política de privacidade
+        </Link>
+        . {AVISO_RESPONSABILIDADE_CURTO}
       </p>
     </div>
   )
