@@ -23,6 +23,18 @@ function abrir(prazo = fabricarPrazo(), extras: Partial<Parameters<typeof ModalP
 }
 
 describe('ModalPrazo', () => {
+  it('mostra há quantos dias o processo está sem publicação, deixando claro o que a contagem mede', () => {
+    abrir(fabricarPrazo(), { ultimaPublicacao: '2026-09-20' })
+    expect(screen.getByText('Última publicação do processo')).toBeInTheDocument()
+    expect(screen.getByText(/20\/09\/2026 · Sem publicação há 16 dias/)).toBeInTheDocument()
+    expect(screen.getByText(/Dias corridos desde a última publicação do DJEN/)).toBeInTheDocument()
+  })
+
+  it('não mostra a última publicação quando ela não é conhecida', () => {
+    abrir(fabricarPrazo(), { ultimaPublicacao: null })
+    expect(screen.queryByText('Última publicação do processo')).not.toBeInTheDocument()
+  })
+
   it('mostra o histórico de alterações quando recebido (planos com auditoria)', () => {
     abrir(fabricarPrazo(), { alteracoes: <p>Histórico de teste</p> })
     expect(screen.getByText('Histórico de teste')).toBeInTheDocument()

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ultimasPublicacoes } from '../domain/publicacoes'
 import { fabricarPrazo } from '../test/fabricas'
 import TabelaPrazos from './TabelaPrazos'
 
@@ -48,6 +49,32 @@ describe('TabelaPrazos', () => {
 
     await userEvent.click(screen.getByText('9999999-99.2026.8.26.0001'))
     expect(onAbrir).toHaveBeenCalledWith(cumprido)
+  })
+
+  it('mostra há quantos dias o processo está sem publicação, em dias corridos', () => {
+    const prazo = fabricarPrazo({ processo: '0801234-56.2026.8.26.0100', data_disponibilizacao: '2026-08-01' })
+    const recente = fabricarPrazo({ processo: '0801234-56.2026.8.26.0100', data_disponibilizacao: '2026-09-21' })
+    const manual = fabricarPrazo({ processo: '1111111-11.2026.8.26.0001', djen_id: 'manual-1' })
+    render(
+      <TabelaPrazos
+        prazos={[prazo, manual]}
+        hoje={HOJE}
+        vazio="nada"
+        onAbrir={vi.fn()}
+        onCumprir={vi.fn()}
+        ultimasPublicacoes={ultimasPublicacoes([prazo, recente, manual])}
+      />,
+    )
+
+    // 21/09 → 06/10: 15 dias corridos, usando a publicação mais recente do processo.
+    expect(screen.getByText('Sem publicação há 15 dias')).toBeInTheDocument()
+    // Prazo manual não é publicação do DJEN: não ganha a linha.
+    expect(screen.getAllByText(/ublicação (hoje|há)/)).toHaveLength(1)
+  })
+
+  it('não mostra a contagem quando a lista não recebe as publicações', () => {
+    render(<TabelaPrazos prazos={[fabricarPrazo()]} hoje={HOJE} vazio="nada" onAbrir={vi.fn()} onCumprir={vi.fn()} />)
+    expect(screen.queryByText(/Sem publicação há/)).not.toBeInTheDocument()
   })
 
   it('sinaliza os prazos para conferir e mostra o estado vazio', () => {

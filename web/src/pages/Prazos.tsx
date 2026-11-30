@@ -17,6 +17,7 @@ import { useFiltroResponsavel } from '../data/responsaveis'
 import { csvDePrazos, nomeDoArquivo } from '../domain/auditoria'
 import { filtrarPorResponsavel, filtrarPrazos, type FiltroRapido, type FiltroStatus } from '../domain/filtros'
 import { contarIndicadores } from '../domain/indicadores'
+import { ultimasPublicacoes } from '../domain/publicacoes'
 import { useUserId } from '../lib/auth-context'
 import type { Prazo } from '../lib/database.types'
 import { baixarArquivo } from '../lib/download'
@@ -86,6 +87,8 @@ export default function Prazos() {
   const doResponsavel = filtrarPorResponsavel(todos, filtroResponsavel.responsavel)
   const lista = filtrarPrazos(doResponsavel, { busca, status, rapido, hoje })
   const filtrando = rapido !== null || busca.trim() !== '' || status !== 'abertos'
+  // Sobre todos os prazos, não só os filtrados: a última publicação é do processo, não da linha.
+  const publicacoes = ultimasPublicacoes(todos)
 
   function cumprir(prazo: Prazo) {
     atualizar.mutate(
@@ -188,6 +191,7 @@ export default function Prazos() {
           cumprindo={atualizar.isPending ? atualizar.variables?.id : null}
           responsaveis={filtroResponsavel.nomes}
           podeCumprir={escrita && permite('cumprir_prazo')}
+          ultimasPublicacoes={publicacoes}
           vazio={
             todos.length === 0 ? (
               <GuiaInicio

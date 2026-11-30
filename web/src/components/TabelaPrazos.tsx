@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react'
 import { formatarData } from '../domain/datas'
 import type { DataISO } from '../domain/dias'
+import {
+  diasSemPublicacao,
+  EXPLICACAO_SEM_PUBLICACAO,
+  textoSemPublicacao,
+  ultimaPublicacaoDoProcesso,
+} from '../domain/publicacoes'
 import { emAberto, precisaConferir } from '../domain/urgencia'
 import type { Prazo } from '../lib/database.types'
 import SeloPrazo from './SeloPrazo'
@@ -16,6 +22,8 @@ interface Props {
   /** Nome de cada responsável (id → nome); sem ele (Solo) a coluna não aparece. */
   responsaveis?: ReadonlyMap<string, string>
   podeCumprir?: boolean
+  /** Última publicação do DJEN de cada processo; sem ela a lista não mostra "sem publicação há X dias". */
+  ultimasPublicacoes?: ReadonlyMap<string, DataISO>
 }
 
 export default function TabelaPrazos({
@@ -27,6 +35,7 @@ export default function TabelaPrazos({
   cumprindo,
   responsaveis,
   podeCumprir = true,
+  ultimasPublicacoes,
 }: Props) {
   const colunas = responsaveis ? 8 : 7
   return (
@@ -57,6 +66,9 @@ export default function TabelaPrazos({
           {prazos.map((prazo) => {
             const aberto = emAberto(prazo)
             const conferir = precisaConferir(prazo)
+            const ultimaPublicacao = ultimasPublicacoes
+              ? ultimaPublicacaoDoProcesso(ultimasPublicacoes, prazo.processo)
+              : null
             return (
               <tr
                 key={prazo.id}
@@ -76,6 +88,15 @@ export default function TabelaPrazos({
                 <td data-area="proc">
                   <span className="font-mono text-[13px]">{prazo.processo || '—'}</span>
                   {prazo.classe && <div className="mt-0.5 text-xs text-muted">{prazo.classe}</div>}
+                  {ultimaPublicacao && (
+                    <div
+                      className="mt-0.5 text-xs text-muted"
+                      data-sem-publicacao={diasSemPublicacao(ultimaPublicacao, hoje)}
+                      title={EXPLICACAO_SEM_PUBLICACAO}
+                    >
+                      {textoSemPublicacao(diasSemPublicacao(ultimaPublicacao, hoje))}
+                    </div>
+                  )}
                 </td>
                 <td data-area="trib">
                   {prazo.tribunal}

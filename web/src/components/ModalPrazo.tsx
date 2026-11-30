@@ -4,6 +4,7 @@ import type { DataISO, OpcoesDias } from '../domain/dias'
 import { montarAtualizacao, recalcularVencimento, type AtualizacaoPrazo } from '../domain/edicao'
 import { nomeDoMembro } from '../domain/equipe'
 import { AVISO_RESPONSABILIDADE_CURTO } from '../domain/legal'
+import { diasSemPublicacao, EXPLICACAO_SEM_PUBLICACAO, textoSemPublicacao } from '../domain/publicacoes'
 import { ROTULO_STATUS } from '../domain/selo'
 import { emAberto, precisaConferir, type StatusPrazo } from '../domain/urgencia'
 import { lerDias } from '../domain/validacao'
@@ -47,6 +48,8 @@ interface Props {
   eu?: string
   /** Histórico de alterações (só nos planos com auditoria). */
   alteracoes?: ReactNode
+  /** Data da última publicação do DJEN neste processo; sem ela o campo não aparece. */
+  ultimaPublicacao?: DataISO | null
   onSalvar: (dados: SalvarPrazo) => Promise<void>
   onExcluir: () => Promise<void>
   onFechar: () => void
@@ -69,6 +72,7 @@ export default function ModalPrazo({
   membros,
   eu,
   alteracoes,
+  ultimaPublicacao,
   onSalvar,
   onExcluir,
   onFechar,
@@ -206,6 +210,12 @@ export default function ModalPrazo({
         <Info titulo="Partes intimadas" largo>
           {prazo.partes}
         </Info>
+        {ultimaPublicacao && (
+          <Info titulo="Última publicação do processo" largo>
+            {formatarData(ultimaPublicacao)} · {textoSemPublicacao(diasSemPublicacao(ultimaPublicacao, hoje))}
+            <p className={`${dica} mt-1`}>{EXPLICACAO_SEM_PUBLICACAO}</p>
+          </Info>
+        )}
       </div>
 
       {prazo.teor && (

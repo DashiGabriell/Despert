@@ -22,6 +22,7 @@ import type { DataISO, OpcoesDias } from '../domain/dias'
 import { ROTULO_PAPEL } from '../domain/equipe'
 import { contarIndicadores } from '../domain/indicadores'
 import { chaveOrganizacaoPreferida, organizacaoAtiva } from '../domain/organizacao'
+import { ultimaPublicacaoDoProcesso, ultimasPublicacoes } from '../domain/publicacoes'
 import { useAuth, useEmailEfetivo, useUserId } from '../lib/auth-context'
 import type { MembroComOrganizacao, Prazo } from '../lib/database.types'
 import type { ContextoLayout } from '../lib/layout-context'
@@ -321,6 +322,14 @@ function AreaDaOrganizacao({
   const ultima = execucoes.data?.[0]
   const prazoAberto =
     modal?.tipo === 'prazo' ? (prazos.data ?? []).find((p) => p.id === modal.id) : undefined
+  // Só calcula com o detalhe aberto; a última publicação é do processo, não só deste prazo.
+  const ultimaPublicacaoDoPrazo = useMemo(
+    () =>
+      prazoAberto
+        ? ultimaPublicacaoDoProcesso(ultimasPublicacoes(prazos.data ?? []), prazoAberto.processo)
+        : null,
+    [prazoAberto, prazos.data],
+  )
   const nomeOrganizacao = pertenca.organizacao.nome || 'Despert'
   const itensDaFolha = itens.filter((item) => !ABAS_CELULAR.has(item.to))
 
@@ -516,6 +525,7 @@ function AreaDaOrganizacao({
             trocarResponsavel: plano.escrita && permite('trocar_responsavel'),
           }}
           membros={(membros.data ?? []).length > 1 ? membros.data : undefined}
+          ultimaPublicacao={ultimaPublicacaoDoPrazo}
           eu={userId}
           alteracoes={
             plano.limites.auditoria ? (

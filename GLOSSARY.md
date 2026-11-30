@@ -14,6 +14,10 @@ _Avoid_: diário, PJe, Comunica
 Um item do DJEN dirigido a uma OAB ou a um número de processo. É a matéria-prima: uma publicação pode gerar um prazo.
 _Avoid_: notícia, movimentação, andamento
 
+**Tempo sem publicação**:
+Os dias corridos entre a disponibilização da última publicação do DJEN de um processo e hoje, somando as publicações de todos os prazos dele (qualquer status). Mede só publicações: juntadas, conclusões e despachos que não geram publicação no Diário não entram, por isso a aplicação nunca o chama de "sem andamento". Prazos cadastrados à mão não contam. Aparece na lista de prazos e no detalhe do prazo.
+_Avoid_: dias parado, sem andamento, sem movimentação
+
 **Monitoramento**:
 Um filtro da organização — a OAB com UF de um advogado membro, ou um número de processo — que define quais publicações interessam a ela.
 _Avoid_: assinatura, rastreio, acompanhamento
