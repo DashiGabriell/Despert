@@ -212,6 +212,75 @@ describe('tela de Prazos', () => {
     expect(screen.queryByRole('button', { name: 'Exportar CSV' })).not.toBeInTheDocument()
   })
 
+  describe('tempo sem publicação', () => {
+    beforeEach(() => {
+      // Hoje é 06/10: o 01 está há 5 dias sem publicação, o 03 há 35 e o 02 há 66.
+      // O banco já entrega por vencimento (01, 03, 02); o mock repete essa ordem.
+      prazos = [
+        fabricarPrazo({ processo: 'PROC-01', vencimento: '2026-10-20', data_disponibilizacao: '2026-10-01' }),
+        fabricarPrazo({ processo: 'PROC-03', vencimento: '2026-10-22', data_disponibilizacao: '2026-09-01' }),
+        fabricarPrazo({ processo: 'PROC-02', vencimento: '2026-10-25', data_disponibilizacao: '2026-08-01' }),
+      ]
+    })
+
+    it('filtra os processos sem publicação há mais de N dias e limpa junto com os outros filtros', async () => {
+      renderizar()
+      expect(processosNaTabela()).toEqual(['PROC-01', 'PROC-03', 'PROC-02'])
+
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por tempo sem publicação'), '30')
+      expect(processosNaTabela()).toEqual(['PROC-03', 'PROC-02'])
+      expect(screen.getByText('2 prazos')).toBeInTheDocument()
+
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por tempo sem publicação'), '60')
+      expect(processosNaTabela()).toEqual(['PROC-02'])
+
+      await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+      expect(screen.getByLabelText('Filtrar por tempo sem publicação')).toHaveDisplayValue('Qualquer tempo sem publicação')
+      expect(processosNaTabela()).toHaveLength(3)
+    })
+
+    it('ordena pelo processo parado há mais tempo e volta ao vencimento', async () => {
+      renderizar()
+      await userEvent.selectOptions(screen.getByLabelText('Ordenar prazos'), 'sem_publicacao')
+      expect(processosNaTabela()).toEqual(['PROC-02', 'PROC-03', 'PROC-01'])
+
+      await userEvent.selectOptions(screen.getByLabelText('Ordenar prazos'), 'vencimento')
+      expect(processosNaTabela()).toEqual(['PROC-01', 'PROC-03', 'PROC-02'])
+    })
+
+    it('conta a publicação mais recente do processo, mesmo em outro prazo, mesmo cumprido', async () => {
+      prazos.push(
+        fabricarPrazo({
+          processo: 'PROC-02',
+          status: 'cumprido',
+          vencimento: '2026-10-03',
+          data_disponibilizacao: '2026-10-02',
+        }),
+      )
+      renderizar()
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por tempo sem publicação'), '30')
+      // O PROC-02 teve publicação há 4 dias (no prazo cumprido): deixa de estar parado.
+      expect(processosNaTabela()).toEqual(['PROC-03'])
+    })
+
+    it('a exportação segue o filtro e a ordem da tela', async () => {
+      limites = LIMITES_PADRAO.escritorio
+      membros = EQUIPE
+      exportar.mockImplementation((_vars, opcoes) => opcoes.onSuccess(prazos))
+      renderizar()
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por responsável'), 'todos')
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por tempo sem publicação'), '30')
+      await userEvent.selectOptions(screen.getByLabelText('Ordenar prazos'), 'sem_publicacao')
+      await userEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+
+      const [, csv] = baixar.mock.calls[0] as [string, string]
+      const linhas = csv.replace('\uFEFF', '').trimEnd().split('\r\n')
+      expect(linhas).toHaveLength(3)
+      expect(linhas[1]).toMatch(/^PROC-02;/)
+      expect(linhas[2]).toMatch(/^PROC-03;/)
+    })
+  })
+
   it('exporta o que o banco devolve com os filtros da tela', async () => {
     limites = LIMITES_PADRAO.escritorio
     membros = EQUIPE

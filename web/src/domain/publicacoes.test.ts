@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   chaveDoProcesso,
   diasSemPublicacao,
+  filtrarSemPublicacao,
+  LIMITES_SEM_PUBLICACAO,
+  ordenarPorSemPublicacao,
   textoSemPublicacao,
   ultimaPublicacaoDoProcesso,
   ultimasPublicacoes,
@@ -112,6 +115,54 @@ describe('diasSemPublicacao', () => {
 
   it('nunca fica negativo quando a data é futura', () => {
     expect(diasSemPublicacao('2026-10-10', '2026-10-06')).toBe(0)
+  })
+})
+
+describe('filtro e ordem por tempo sem publicação', () => {
+  const HOJE = '2026-10-06'
+  const A = '1111111-11.2026.8.26.0001' // última publicação há 10 dias
+  const B = '2222222-22.2026.8.26.0002' // há 30 dias
+  const C = '3333333-33.2026.8.26.0003' // há 45 dias
+  const ultimas = ultimasPublicacoes([
+    publicacao({ djen_id: 'a', processo: A, data_disponibilizacao: '2026-09-26' }),
+    publicacao({ djen_id: 'b', processo: B, data_disponibilizacao: '2026-09-06' }),
+    publicacao({ djen_id: 'c', processo: C, data_disponibilizacao: '2026-08-22' }),
+  ])
+  const a = { processo: A }
+  const b = { processo: B }
+  const c = { processo: C }
+  const c2 = { processo: C }
+  const manual = { processo: '9999999-99.2026.8.26.0009' }
+  const semNumero = { processo: null }
+
+  it('sem limite devolve todos, na ordem recebida', () => {
+    expect(filtrarSemPublicacao([a, b, c, manual], ultimas, HOJE, null)).toEqual([a, b, c, manual])
+  })
+
+  it('mantém só os processos parados há MAIS de N dias (o limite exato não entra)', () => {
+    expect(filtrarSemPublicacao([a, b, c], ultimas, HOJE, 30)).toEqual([c])
+    expect(filtrarSemPublicacao([a, b, c], ultimas, HOJE, 29)).toEqual([b, c])
+    expect(filtrarSemPublicacao([a, b, c], ultimas, HOJE, 15)).toEqual([b, c])
+    expect(filtrarSemPublicacao([a, b, c], ultimas, HOJE, 90)).toEqual([])
+  })
+
+  it('prazo sem publicação conhecida não casa com o filtro', () => {
+    expect(filtrarSemPublicacao([manual, semNumero, c], ultimas, HOJE, 15)).toEqual([c])
+  })
+
+  it('ordena do mais parado para o mais recente, deixando o desconhecido no fim', () => {
+    expect(ordenarPorSemPublicacao([manual, a, c, semNumero, b], ultimas, HOJE)).toEqual([c, b, a, manual, semNumero])
+  })
+
+  it('empates mantêm a ordem recebida e a entrada não é alterada', () => {
+    const entrada = [c2, a, c]
+    expect(ordenarPorSemPublicacao(entrada, ultimas, HOJE)).toEqual([c2, c, a])
+    expect(ordenarPorSemPublicacao(entrada, ultimas, HOJE)[0]).toBe(c2)
+    expect(entrada).toEqual([c2, a, c])
+  })
+
+  it('as opções do filtro são dias corridos crescentes', () => {
+    expect([...LIMITES_SEM_PUBLICACAO]).toEqual([15, 30, 60, 90])
   })
 })
 

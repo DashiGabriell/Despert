@@ -17,7 +17,14 @@ import { useFiltroResponsavel } from '../data/responsaveis'
 import { csvDePrazos, nomeDoArquivo } from '../domain/auditoria'
 import { filtrarPorResponsavel, filtrarPrazos, type FiltroRapido, type FiltroStatus } from '../domain/filtros'
 import { contarIndicadores } from '../domain/indicadores'
-import { ultimasPublicacoes } from '../domain/publicacoes'
+import {
+  filtrarSemPublicacao,
+  LIMITES_SEM_PUBLICACAO,
+  ordenarPorSemPublicacao,
+  EXPLICACAO_SEM_PUBLICACAO,
+  ultimasPublicacoes,
+  type OrdemPrazos,
+} from '../domain/publicacoes'
 import { useUserId } from '../lib/auth-context'
 import type { Prazo } from '../lib/database.types'
 import { baixarArquivo } from '../lib/download'
@@ -53,6 +60,8 @@ export default function Prazos() {
   const [busca, setBusca] = useState('')
   const [status, setStatus] = useState<FiltroStatus>('abertos')
   const [rapido, setRapido] = useState<FiltroRapido>(null)
+  const [semPublicacao, setSemPublicacao] = useState<number | null>(null)
+  const [ordem, setOrdem] = useState<OrdemPrazos>('vencimento')
 
   if (prazos.isPending) {
     return (
@@ -85,10 +94,21 @@ export default function Prazos() {
 
   const todos = prazos.data
   const doResponsavel = filtrarPorResponsavel(todos, filtroResponsavel.responsavel)
-  const lista = filtrarPrazos(doResponsavel, { busca, status, rapido, hoje })
-  const filtrando = rapido !== null || busca.trim() !== '' || status !== 'abertos'
+  const filtrando = rapido !== null || busca.trim() !== '' || status !== 'abertos' || semPublicacao !== null
   // Sobre todos os prazos, não só os filtrados: a última publicação é do processo, não da linha.
   const publicacoes = ultimasPublicacoes(todos)
+
+  /** Os filtros e a ordem da tela, os mesmos para a lista e para a exportação. */
+  function aplicar(base: Prazo[], ultimas: ReadonlyMap<string, string>): Prazo[] {
+    const filtrados = filtrarSemPublicacao(
+      filtrarPrazos(filtrarPorResponsavel(base, filtroResponsavel.responsavel), { busca, status, rapido, hoje }),
+      ultimas,
+      hoje,
+      semPublicacao,
+    )
+    return ordem === 'sem_publicacao' ? ordenarPorSemPublicacao(filtrados, ultimas, hoje) : filtrados
+  }
+  const lista = aplicar(todos, publicacoes)
 
   function cumprir(prazo: Prazo) {
     atualizar.mutate(
@@ -103,12 +123,7 @@ export default function Prazos() {
   function exportarCsv() {
     exportar.mutate(undefined, {
       onSuccess: (dados) => {
-        const filtrados = filtrarPrazos(filtrarPorResponsavel(dados, filtroResponsavel.responsavel), {
-          busca,
-          status,
-          rapido,
-          hoje,
-        })
+        const filtrados = aplicar(dados, ultimasPublicacoes(dados))
         const emails = new Map((membros.data ?? []).map((m) => [m.user_id, m.email]))
         baixarArquivo(nomeDoArquivo('prazos', hoje), csvDePrazos(filtrados, emails))
         avisar(filtrados.length === 1 ? '1 prazo exportado.' : `${filtrados.length} prazos exportados.`, 'ok')
@@ -154,6 +169,29 @@ export default function Prazos() {
             ))}
           </select>
           <FiltroResponsavel filtro={filtroResponsavel} eu={eu} />
+          <select
+            aria-label="Filtrar por tempo sem publicação"
+            title={EXPLICACAO_SEM_PUBLICACAO}
+            className={`${campo} max-w-56`}
+            value={semPublicacao === null ? '' : String(semPublicacao)}
+            onChange={(e) => setSemPublicacao(e.target.value === '' ? null : Number(e.target.value))}
+          >
+            <option value="">Qualquer tempo sem publicação</option>
+            {LIMITES_SEM_PUBLICACAO.map((dias) => (
+              <option key={dias} value={dias}>
+                Sem publicação há mais de {dias} dias
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Ordenar prazos"
+            className={`${campo} max-w-56`}
+            value={ordem}
+            onChange={(e) => setOrdem(e.target.value as OrdemPrazos)}
+          >
+            <option value="vencimento">Ordem: vencimento</option>
+            <option value="sem_publicacao">Ordem: mais tempo sem publicação</option>
+          </select>
           {filtrando && (
             <button
               type="button"
@@ -162,6 +200,7 @@ export default function Prazos() {
                 setBusca('')
                 setStatus('abertos')
                 setRapido(null)
+                setSemPublicacao(null)
               }}
             >
               Limpar filtros

@@ -66,6 +66,62 @@ export function diasSemPublicacao(ultima: DataISO, hoje: DataISO): number {
   return Math.max(0, diasAte(hoje, ultima) ?? 0)
 }
 
+/** Dias sem publicação do processo, ou `null` quando o DJEN nunca o publicou aqui. */
+export function diasSemPublicacaoDoProcesso(
+  ultimas: ReadonlyMap<string, DataISO>,
+  processo: string | null | undefined,
+  hoje: DataISO,
+): number | null {
+  const ultima = ultimaPublicacaoDoProcesso(ultimas, processo)
+  return ultima ? diasSemPublicacao(ultima, hoje) : null
+}
+
+/** Opções do filtro "sem publicação há mais de N dias" (em dias corridos). */
+export const LIMITES_SEM_PUBLICACAO = [15, 30, 60, 90] as const
+
+export type OrdemPrazos = 'vencimento' | 'sem_publicacao'
+
+interface PrazoComProcesso {
+  processo: string | null
+}
+
+/**
+ * Só os prazos cujo processo está sem publicação há **mais de** `minimo` dias.
+ * Sem `minimo` devolve tudo; prazo sem publicação conhecida (manual, sem número) não casa.
+ */
+export function filtrarSemPublicacao<T extends PrazoComProcesso>(
+  prazos: readonly T[],
+  ultimas: ReadonlyMap<string, DataISO>,
+  hoje: DataISO,
+  minimo: number | null,
+): T[] {
+  if (minimo === null) return [...prazos]
+  return prazos.filter((prazo) => {
+    const dias = diasSemPublicacaoDoProcesso(ultimas, prazo.processo, hoje)
+    return dias !== null && dias > minimo
+  })
+}
+
+/**
+ * Do processo parado há mais tempo para o mais recente; quem não tem publicação conhecida vai
+ * para o fim. Empates mantêm a ordem recebida.
+ */
+export function ordenarPorSemPublicacao<T extends PrazoComProcesso>(
+  prazos: readonly T[],
+  ultimas: ReadonlyMap<string, DataISO>,
+  hoje: DataISO,
+): T[] {
+  return prazos
+    .map((prazo, posicao) => ({ prazo, posicao, dias: diasSemPublicacaoDoProcesso(ultimas, prazo.processo, hoje) }))
+    .sort((a, b) => {
+      if (a.dias === b.dias) return a.posicao - b.posicao
+      if (a.dias === null) return 1
+      if (b.dias === null) return -1
+      return b.dias - a.dias
+    })
+    .map(({ prazo }) => prazo)
+}
+
 export function textoSemPublicacao(dias: number): string {
   if (dias <= 0) return 'Publicação hoje'
   return `Sem publicação há ${dias} ${dias === 1 ? 'dia' : 'dias'}`
