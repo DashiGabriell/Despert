@@ -15,7 +15,7 @@ Um item do DJEN dirigido a uma OAB ou a um número de processo. É a matéria-pr
 _Avoid_: notícia, movimentação, andamento
 
 **Tempo sem publicação**:
-Os dias corridos entre a disponibilização da última publicação do DJEN de um processo e hoje, somando as publicações de todos os prazos dele (qualquer status). Mede só publicações: juntadas, conclusões e despachos que não geram publicação no Diário não entram, por isso a aplicação nunca o chama de "sem andamento". Prazos cadastrados à mão não contam. Aparece na lista de prazos e no detalhe do prazo.
+Os dias corridos entre a disponibilização da última publicação do DJEN de um processo e hoje, somando as publicações de todos os prazos dele (qualquer status). Mede só publicações: juntadas, conclusões e despachos que não geram publicação no Diário não entram, por isso a aplicação nunca o chama de "sem andamento". Prazos cadastrados à mão não contam. Aparece na lista de prazos (que pode ser filtrada por "mais de 15, 30, 60 ou 90 dias" e ordenada pelo processo mais parado) e no detalhe do prazo. O resumo diário lista os processos parados há mais de 30 dias, fora o turno das 12:00; um processo cujos prazos estão todos arquivados não entra nessa lista.
 _Avoid_: dias parado, sem andamento, sem movimentação
 
 **Monitoramento**:
@@ -75,7 +75,7 @@ Disparo manual de uma execução pelo botão da aplicação, com intervalo míni
 _Avoid_: refresh, sincronizar
 
 **Resumo diário**:
-E-mail enviado a cada membro depois da execução das 07:00 (e da manual), listando os vencimentos dentro da janela de alerta dele e as publicações novas — só os prazos em que é responsável ou também intimado, ou todos da organização, conforme a preferência. Sai sempre, mesmo quando não há nada na janela. Na execução das 12:00 só recebe quem tem publicação nova; no Busca agora, só quem clicou. Para o Administrador, avisa também quando o pagamento venceu (carência).
+E-mail enviado a cada membro depois da execução das 07:00 (e da manual), listando os vencimentos dentro da janela de alerta dele, as publicações novas e os processos sem publicação há mais de 30 dias — só os prazos em que é responsável ou também intimado, ou todos da organização, conforme a preferência. Sai sempre, mesmo quando não há nada na janela. Na execução das 12:00 só recebe quem tem publicação nova; no Busca agora, só quem clicou. Para o Administrador, avisa também quando o pagamento venceu (carência).
 _Avoid_: newsletter, alerta diário
 
 **Janela de alerta**:

@@ -165,6 +165,44 @@ begin
       and jsonb_array_length(d -> 'alertas') = 1;
   if n <> 1 then raise exception 'Preferência "todos" e janela de 1 dia não foram respeitadas'; end if;
 
+  -- Processos parados: só publicações do DJEN, a mais recente de cada processo (com ou sem máscara),
+  -- sem prazo manual, sem processo todo arquivado e só com MAIS de 30 dias.
+  insert into public.prazos (organizacao_id, user_id, responsavel_id, djen_id, processo, tribunal, data_disponibilizacao, status) values
+    (org, adv2, adv2, 'parado-1',  '7000001-00.2030.8.26.0001', 'TJSP', hoje - 50, 'cumprido'),
+    (org, adv2, adv2, 'parado-1b', '70000010020308260001',      'TJSP', hoje - 40, 'cumprido'),
+    (org, adv,  adv,  'parado-2',  '7000002-00.2030.8.26.0001', 'TJRJ', hoje - 35, 'pendente'),
+    (org, adv,  adv,  'parado-3',  '7000003-00.2030.8.26.0001', 'TJSP', hoje - 90, 'arquivado'),
+    (org, adv,  adv,  'manual-9',  '7000004-00.2030.8.26.0001', null,   hoje - 100, 'pendente'),
+    (org, adv,  adv,  'parado-5',  '7000005-00.2030.8.26.0001', 'TJSP', hoje - 30, 'pendente'),
+    (org, adv,  adv,  'parado-6',  '7000006-00.2030.8.26.0001', 'TJSP', hoje - 10, 'pendente');
+  update public.configuracoes set resumo_escopo = null where user_id = adv;
+  r := public.robo_concluir(org, 'agendado', null, 0, '[]'::jsonb, false, null);
+  select count(*) into n from jsonb_array_elements(r -> 'destinatarios') d
+    where (d ->> 'user_id')::uuid = adm and d ->> 'escopo' = 'todos'
+      and d -> 'parados' ->> 'minimo' = '30' and d -> 'parados' ->> 'total' = '2'
+      and jsonb_array_length(d -> 'parados' -> 'itens') = 2
+      and d -> 'parados' -> 'itens' -> 0 ->> 'dias' = '40' and d -> 'parados' -> 'itens' -> 0 ->> 'tribunal' = 'TJSP'
+      and d -> 'parados' -> 'itens' -> 1 ->> 'dias' = '35' and d -> 'parados' -> 'itens' -> 1 ->> 'tribunal' = 'TJRJ';
+  if n <> 1 then raise exception 'Administrador não recebeu os 2 processos parados, do mais parado ao menos'; end if;
+  select count(*) into n from jsonb_array_elements(r -> 'destinatarios') d
+    where (d ->> 'user_id')::uuid = adv and d ->> 'escopo' = 'meus'
+      and d -> 'parados' ->> 'total' = '1' and d -> 'parados' -> 'itens' -> 0 ->> 'dias' = '35';
+  if n <> 1 then raise exception 'Advogado não recebeu só o processo parado dele'; end if;
+  select count(*) into n from jsonb_array_elements(r -> 'destinatarios') d
+    where (d ->> 'user_id')::uuid = adv2 and d -> 'parados' ->> 'total' = '1'
+      and d -> 'parados' -> 'itens' -> 0 ->> 'dias' = '40';
+  if n <> 1 then raise exception 'Advogado responsável não recebeu o processo parado dele (publicação mais recente)'; end if;
+  r := public.robo_processos_parados(org, hoje, 30, adm, 'todos', 1);
+  if (r ->> 'total')::int <> 2 or jsonb_array_length(r -> 'itens') <> 1 then
+    raise exception 'O limite de itens não cortou a lista mantendo o total: %', r;
+  end if;
+  r := public.robo_processos_parados(org, hoje, 29, adm, 'todos');
+  if (r ->> 'total')::int <> 3 then raise exception 'O limite de dias não é "mais de N": %', r; end if;
+  r := public.robo_processos_parados(solo, hoje, 0, dono, 'todos');
+  if (r ->> 'total')::int <> 0 or jsonb_array_length(r -> 'itens') <> 0 then
+    raise exception 'Processos parados vazaram de outra organização: %', r;
+  end if;
+
   -- Convites: o robô manda os que faltam; reenviar põe de volta na fila.
   update public.organizacoes set pago_ate = null where id = org;
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);

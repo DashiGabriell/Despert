@@ -1471,9 +1471,58 @@ language sql stable security definer set search_path = '' as $$
   )
 $$;
 
+-- Processos sem publicação no DJEN há mais de `minimo` dias corridos, para o resumo diário.
+-- Conta só publicações do DJEN (prazo cadastrado à mão não entra), de qualquer status, e usa a mais
+-- recente de cada processo (a mesma regra de web/src/domain/publicacoes.ts: o número vale pelos
+-- dígitos, sem a máscara). Processo cujos prazos estão todos arquivados não entra; com escopo
+-- "meus", só entram os processos em que o membro é responsável ou também intimado de algum prazo.
+-- Devolve o total e os `limite` mais parados.
+create or replace function public.robo_processos_parados(
+  org uuid, hoje date, minimo int, membro uuid, escopo text, limite int default 10
+) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with por_processo as (
+    select
+      regexp_replace(p.processo, '\D', '', 'g') as chave,
+      (array_agg(p.processo order by coalesce(p.data_disponibilizacao, p.data_publicacao) desc, p.created_at desc))[1] as processo,
+      (array_agg(p.tribunal order by coalesce(p.data_disponibilizacao, p.data_publicacao) desc, p.created_at desc))[1] as tribunal,
+      max(coalesce(p.data_disponibilizacao, p.data_publicacao)) as ultima,
+      bool_or(
+        p.status <> 'arquivado'
+        and (
+          robo_processos_parados.escopo = 'todos'
+          or p.responsavel_id = robo_processos_parados.membro
+          or robo_processos_parados.membro = any (p.tambem_intimados)
+        )
+      ) as relevante
+    from public.prazos p
+    where p.organizacao_id = robo_processos_parados.org
+      and p.djen_id not like 'manual-%'
+      and regexp_replace(coalesce(p.processo, ''), '\D', '', 'g') <> ''
+      and coalesce(p.data_disponibilizacao, p.data_publicacao) is not null
+    group by 1
+  ),
+  parados as (
+    select processo, tribunal, ultima, robo_processos_parados.hoje - ultima as dias
+    from por_processo
+    where relevante and robo_processos_parados.hoje - ultima > robo_processos_parados.minimo
+  )
+  select jsonb_build_object(
+    'minimo', robo_processos_parados.minimo,
+    'total', (select count(*) from parados),
+    'itens', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'processo', x.processo, 'tribunal', x.tribunal, 'ultima', x.ultima, 'dias', x.dias
+      ) order by x.dias desc, x.processo)
+      from (select * from parados order by dias desc, processo limit robo_processos_parados.limite) x
+    ), '[]'::jsonb)
+  )
+$$;
+
 -- Registra a execução e devolve o resumo de cada membro com e-mail válido: prazos em alerta
 -- (vencidos há até 30 dias e os da janela de cada um) e publicações novas, só os próprios
--- ("meus": responsável ou também intimado) ou de todos, conforme a preferência (padrão: Advogado "meus", demais "todos").
+-- ("meus": responsável ou também intimado) ou de todos, conforme a preferência (padrão: Advogado "meus", demais "todos"),
+-- e os processos parados há mais de 30 dias sem publicação (robo_processos_parados).
 -- Inclui a etapa e as datas da carência para o aviso ao Administrador.
 create or replace function public.robo_concluir(
   org uuid, origem text, autor uuid, encontradas int, novas jsonb, falhou boolean, detalhe text
@@ -1532,7 +1581,8 @@ begin
           from public.prazos p
           where p.organizacao_id = org and p.id = any (ids)
             and (d.escopo = 'todos' or p.responsavel_id = d.user_id or d.user_id = any (p.tambem_intimados))
-        ), '[]'::jsonb)
+        ), '[]'::jsonb),
+        'parados', public.robo_processos_parados(org, hoje, 30, d.user_id, d.escopo)
       ) order by d.criado_em, d.user_id)
       from (
         select m.user_id, m.papel, m.criado_em, btrim(c.email_destino) as email, c.dias_alerta,
@@ -1569,6 +1619,7 @@ revoke all on function public.oab_normalizada(text, text) from public, anon, aut
 revoke all on function public.robo_lote(text, text, text) from public, anon, authenticated;
 revoke all on function public.robo_gravar_prazos(uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.robo_prazo_no_resumo(public.prazos) from public, anon, authenticated;
+revoke all on function public.robo_processos_parados(uuid, date, int, uuid, text, int) from public, anon, authenticated;
 revoke all on function public.robo_concluir(uuid, text, uuid, int, jsonb, boolean, text) from public, anon, authenticated;
 revoke all on function public.robo_convites_pendentes() from public, anon, authenticated;
 revoke all on function public.robo_marcar_convite_enviado(uuid) from public, anon, authenticated;
@@ -1576,6 +1627,7 @@ grant execute on function public.oab_normalizada(text, text) to service_role;
 grant execute on function public.robo_lote(text, text, text) to service_role;
 grant execute on function public.robo_gravar_prazos(uuid, jsonb) to service_role;
 grant execute on function public.robo_prazo_no_resumo(public.prazos) to service_role;
+grant execute on function public.robo_processos_parados(uuid, date, int, uuid, text, int) to service_role;
 grant execute on function public.robo_concluir(uuid, text, uuid, int, jsonb, boolean, text) to service_role;
 grant execute on function public.robo_convites_pendentes() to service_role;
 grant execute on function public.robo_marcar_convite_enviado(uuid) to service_role;
