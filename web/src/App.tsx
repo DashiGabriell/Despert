@@ -1,6 +1,8 @@
+import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { rotaInicial } from './domain/acesso'
+import { sessaoGuardadaNesteAparelho } from './domain/sessao'
 import { useAuth } from './lib/auth-context'
 import Agenda from './pages/Agenda'
 import Auditoria from './pages/Auditoria'
@@ -18,10 +20,19 @@ import Login from './pages/Login'
 import Monitoramento from './pages/Monitoramento'
 import Prazos from './pages/Prazos'
 
-/** Visitante vê a landing page; quem já tem sessão vai direto para a aplicação. */
+/**
+ * Visitante vê a landing page; quem já tem sessão vai direto para a aplicação.
+ * Enquanto a sessão carrega, quem não tem nada guardado já vê a landing (que também vem
+ * pré-renderizada no HTML); quem tem sessão guardada espera em branco, sem ver a landing piscar.
+ */
 function Inicio() {
   const { sessao, papel, atuacao } = useAuth()
-  if (sessao === undefined) return null
+  // O script do index.html esconde a landing pré-renderizada de quem tinha sessão ao abrir a página.
+  // Sessão expirada ou logout: a landing volta a valer, então o aviso precisa sair.
+  useLayoutEffect(() => {
+    if (sessao === null) document.documentElement.removeAttribute('data-sessao')
+  }, [sessao])
+  if (sessao === undefined) return sessaoGuardadaNesteAparelho() ? null : <Landing />
   if (sessao) return <Navigate to={rotaInicial(papel, atuacao !== null)} replace />
   return <Landing />
 }

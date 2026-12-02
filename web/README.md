@@ -5,7 +5,7 @@ Aplicação da interface: Vite + React + TypeScript (strict) + Tailwind CSS + Vi
 ```bash
 npm install
 npm run dev        # desenvolvimento
-npm run build      # typecheck + build
+npm run build      # typecheck + build + pré-renderização da landing (dist/index.html, robots.txt, sitemap.xml)
 npm run test       # testes (uma execução)
 npm run lint       # ESLint
 npm run typecheck  # tsc -b
@@ -20,5 +20,7 @@ Estrutura:
 - `src/lib/` — cliente Supabase, tipos do schema e contextos (sessão, avisos, layout)
 - `src/pages/` — as telas (login, prazos, agenda, monitoramento, histórico, configurações)
 - `src/components/` — peças compartilhadas
+
+SEO: a landing (`/`) é renderizada no build por `scripts/prerender.mjs` (entrada `src/prerender.tsx`) e entra no `dist/index.html`, junto de canonical, Open Graph, JSON-LD, `robots.txt` e `sitemap.xml` (regras em `src/domain/seo.ts`). O app continua montando com `createRoot` e substitui esse HTML. As rotas do app respondem `X-Robots-Tag: noindex` (`vercel.json`); um teste garante que toda rota nova do `App.tsx` ganhe esse cabeçalho. Ao criar página pública nova, inclua-a em `ROTAS_NO_SITEMAP`.
 
 Deploy: Vercel com **Root Directory** `web` e as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (ver README da raiz).

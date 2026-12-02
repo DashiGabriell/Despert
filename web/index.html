@@ -6,7 +6,24 @@
     <meta name="theme-color" content="#f8f5ef" />
     <meta name="color-scheme" content="light" />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="description" content="Prazos do Diário de Justiça Eletrônico Nacional contados em dias úteis, todos os dias às 7h." />
+    <meta
+      name="description"
+      content="Todo dia útil o Despert lê o DJEN, encontra as intimações da sua OAB e calcula o vencimento em dias úteis, com feriados e recesso. Teste grátis por 7 dias."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Despert" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Despert — Controle de prazos processuais pelo DJEN" />
+    <meta
+      property="og:description"
+      content="Todo dia útil o Despert lê o DJEN, encontra as intimações da sua OAB e calcula o vencimento em dias úteis, com feriados e recesso. Teste grátis por 7 dias."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Despert — Controle de prazos processuais pelo DJEN" />
+    <meta
+      name="twitter:description"
+      content="Todo dia útil o Despert lê o DJEN, encontra as intimações da sua OAB e calcula o vencimento em dias úteis, com feriados e recesso. Teste grátis por 7 dias."
+    />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -14,7 +31,23 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Despert" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <title>Despert — Monitor de Prazos</title>
+    <title>Despert — Controle de prazos processuais pelo DJEN</title>
+    <!-- A landing vem pré-renderizada no HTML. Quem já tem sessão guardada (ou abriu o PWA) não deve vê-la. -->
+    <script>
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          if (/^sb-.+-auth-token$/.test(localStorage.key(i))) {
+            document.documentElement.setAttribute('data-sessao', '1')
+            break
+          }
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      html[data-sessao] #root > .lp {
+        display: none;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

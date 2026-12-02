@@ -35,6 +35,7 @@ Antes de entregar: `npm run lint && npm run typecheck && npm run test` (e `npm r
 3. **Environment Variables**:
    - `VITE_SUPABASE_URL` — `https://<id-do-projeto>.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` — a chave pública (*publishable*/`anon`). Nunca a `service_role`.
+   - `VITE_SITE_URL` — o endereço público do site (ex.: `https://despert.com.br`), para o SEO da landing (canonical, imagem de compartilhamento e `sitemap.xml`). Sem ele, o build usa o domínio de produção da própria Vercel (`VERCEL_PROJECT_PRODUCTION_URL`); se nenhum existir, omite essas tags. **Defina-o ao ligar um domínio próprio.**
 4. Deploy. Depois, no Supabase, coloque a URL da Vercel em **Authentication → URL Configuration → Site URL**.
 
 ## Ordem de instalação

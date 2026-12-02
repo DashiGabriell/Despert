@@ -12,6 +12,19 @@
     {
       "source": "/manifest.webmanifest",
       "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }]
-    }
+    },
+    { "source": "/login", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/convite/:token", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/dashitecnology", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/dashitecnology/:path*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/prazos", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/agenda", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/monitoramento", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/historico", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/configuracoes", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/checkout", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/checkout/retorno", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/equipe", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/auditoria", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
   ]
 }

@@ -139,6 +139,8 @@ describe('acesso à aplicação', () => {
   beforeEach(() => {
     auth.session = null
     sessionStorage.clear()
+    localStorage.clear()
+    document.documentElement.removeAttribute('data-sessao')
     auth.signInWithPassword.mockReset()
     auth.signUp.mockReset()
     auth.signOut.mockReset()
@@ -147,6 +149,26 @@ describe('acesso à aplicação', () => {
   it('visitante sem sessão vê a landing page na raiz', async () => {
     renderizar('/')
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/O Despert conta o prazo/)
+  })
+
+  it('a landing aparece já no primeiro quadro, sem esperar a leitura da sessão', () => {
+    renderizar('/')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/O Despert conta o prazo/)
+  })
+
+  it('quem tem sessão guardada não vê a landing piscar enquanto a sessão carrega', async () => {
+    auth.session = ADVOGADA
+    localStorage.setItem('sb-projeto-auth-token', '{}')
+    renderizar('/')
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Prazos' })).toBeInTheDocument()
+  })
+
+  it('sem sessão confirmada, tira o aviso que escondia a landing (logout ou sessão expirada)', async () => {
+    document.documentElement.setAttribute('data-sessao', '1')
+    renderizar('/')
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(document.documentElement).not.toHaveAttribute('data-sessao')
   })
 
   it('com sessão, a raiz leva para os prazos', async () => {

@@ -17,6 +17,8 @@ const RITMO_MS = 110
 const PAUSA_INICIAL_MS = 600
 
 function semMovimento(): boolean {
+  // Sem `window` (pré-renderização no build) vale o estado inicial da animação.
+  if (typeof window === 'undefined') return false
   return typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
