@@ -22,5 +22,7 @@ Acima de 20 usuários o preço é negociado caso a caso, junto com o limite ajus
 
 ## Consequences
 
+- **Fonte única:** os valores vivem só em `supabase/functions/_shared/precos.ts`. O checkout (Edge Function) e o site (`web/src/domain/precos.ts`) importam esse arquivo; `precos.test.ts` falha se o checkout repetir um valor ou se esta tabela e `docs/produto.md` divergirem. Para mudar um preço: edite o arquivo, atualize as duas tabelas de documentação e republique a função `asaas-checkout`.
+
 - Os limites padrão do ADR-0008 não mudam: o preço acompanha o plano, não o número de usuários.
 - Os preços ainda não existem no código; aparecem na landing page e na cobrança manual. Quando a cobrança automática entrar, o valor de cada plano passa a ser dado do sistema e este ADR deve ser revisto.

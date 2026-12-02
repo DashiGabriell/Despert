@@ -1,12 +1,12 @@
 import type { Plano } from '../lib/database.types'
 import { LIMITES_PADRAO, PLANOS, type Limites } from './planos'
+import { PRECO_MENSAL as PRECO_DA_FONTE } from '../../../supabase/functions/_shared/precos.ts'
 
-/** Preço mensal de lançamento (ADR-0009). O checkout cobra este valor; não há plano anual. */
-export const PRECO_MENSAL: Record<Plano, number> = {
-  solo: 79.9,
-  escritorio: 397.9,
-  corporativo: 849.9,
-}
+/**
+ * Preço mensal de lançamento (ADR-0009). A fonte é `supabase/functions/_shared/precos.ts`, a mesma
+ * que o checkout usa para cobrar; não há plano anual.
+ */
+export const PRECO_MENSAL: Record<Plano, number> = PRECO_DA_FONTE
 
 export function formatarPreco(valor: number): string {
   return `R$ ${valor.toFixed(2).replace('.', ',')}`

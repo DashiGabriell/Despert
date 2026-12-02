@@ -1,9 +1,8 @@
 // Edge Function "asaas-checkout": abre o Checkout hospedado do Asaas (ADR-0010).
 // O JWT fica ligado. O preço sai do servidor. O cartão não passa por aqui.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { PLANOS_COBRADOS, PRECO_MENSAL, ROTULO_PLANO, type PlanoCobrado } from '../_shared/precos.ts'
 
-const PRECO: Record<string, number> = { solo: 79.9, escritorio: 397.9, corporativo: 849.9 }
-const ROTULO: Record<string, string> = { solo: 'Solo', escritorio: 'Escritório', corporativo: 'Corporativo' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function cors(origem: string | null): Record<string, string> {
@@ -87,8 +86,10 @@ Deno.serve(async (req) => {
 
   const plano = texto(corpo.plano)
   const organizacaoId = texto(corpo.organizacaoId)
-  const valor = PRECO[plano]
-  if (!valor || !UUID.test(organizacaoId)) return r({ erro: 'Plano inválido.' }, 400)
+  if (!(PLANOS_COBRADOS as readonly string[]).includes(plano) || !UUID.test(organizacaoId)) return r({ erro: 'Plano inválido.' }, 400)
+
+  const planoCobrado = plano as PlanoCobrado
+  const valor = PRECO_MENSAL[planoCobrado]
 
   const { data: membro } = await servico
     .from('membros')
@@ -113,7 +114,7 @@ Deno.serve(async (req) => {
     },
     items: [
       {
-        name: `Despert ${ROTULO[plano]}`,
+        name: `Despert ${ROTULO_PLANO[planoCobrado]}`,
         description: 'Mensalidade de 1 mês',
         quantity: 1,
         value: valor,

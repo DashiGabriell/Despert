@@ -1,5 +1,13 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { PLANOS_COBRADOS, PRECO_MENSAL as PRECO_DA_FONTE } from '../../../supabase/functions/_shared/precos.ts'
+import { PLANOS } from './planos'
 import { comparacaoDosPlanos, faixaDeUsuarios, formatarPreco, PRECO_MENSAL } from './precos'
+
+// O Vitest roda a partir de web/.
+const arquivo = (...partes: string[]) => readFileSync(join(process.cwd(), '..', ...partes), 'utf8')
 
 describe('preços', () => {
   it('formata em reais com vírgula', () => {
@@ -12,6 +20,28 @@ describe('preços', () => {
     expect(faixaDeUsuarios('solo')).toBe('1')
     expect(faixaDeUsuarios('escritorio')).toBe('2 a 10')
     expect(faixaDeUsuarios('corporativo')).toBe('11 a 20')
+  })
+})
+
+describe('fonte única de preços', () => {
+  it('a aplicação usa exatamente a tabela que o checkout cobra', () => {
+    expect(PRECO_MENSAL).toBe(PRECO_DA_FONTE)
+    expect([...PLANOS_COBRADOS]).toEqual([...PLANOS])
+  })
+
+  it('o checkout importa a fonte e não repete nenhum valor', () => {
+    const funcao = arquivo('supabase', 'functions', 'asaas-checkout', 'index.ts')
+    expect(funcao).toContain("from '../_shared/precos.ts'")
+    for (const valor of Object.values(PRECO_DA_FONTE)) expect(funcao).not.toContain(String(valor))
+  })
+
+  it('a documentação mostra os mesmos valores', () => {
+    const produto = arquivo('docs', 'produto.md')
+    const adr = arquivo('docs', 'adr', '0009-precos-dos-planos-no-lancamento.md')
+    for (const valor of Object.values(PRECO_DA_FONTE)) {
+      expect(produto).toContain(formatarPreco(valor))
+      expect(adr).toContain(formatarPreco(valor))
+    }
   })
 })
 
