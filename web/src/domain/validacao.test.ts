@@ -62,14 +62,31 @@ describe('validarFeriado', () => {
   it('exige data válida, descrição e recusa duplicidade', () => {
     expect(validarFeriado({ data: '2026-02-30', descricao: 'x' }, []).ok).toBe(false)
     expect(validarFeriado({ data: '2026-02-17', descricao: '  ' }, []).ok).toBe(false)
-    expect(validarFeriado({ data: '2026-02-17', descricao: 'Carnaval' }, ['2026-02-17'])).toEqual({
+    expect(validarFeriado({ data: '2026-02-17', descricao: 'Carnaval' }, [{ data: '2026-02-17', tribunal: '' }])).toEqual({
       ok: false,
-      erro: 'Já existe um feriado cadastrado nessa data.',
+      erro: 'Já existe um feriado nessa data para todos os tribunais.',
     })
     expect(validarFeriado({ data: '2026-02-17', descricao: ' Carnaval ' }, [])).toEqual({
       ok: true,
-      valor: { data: '2026-02-17', descricao: 'Carnaval' },
+      valor: { data: '2026-02-17', descricao: 'Carnaval', tribunal: '' },
     })
+  })
+
+  it('normaliza a sigla do tribunal e permite a mesma data em tribunais diferentes', () => {
+    const existentes = [{ data: '2026-01-25', tribunal: 'TJSP' }]
+    expect(validarFeriado({ data: '2026-01-25', descricao: 'Aniversário de SP', tribunal: ' trt-2 ' }, existentes)).toEqual({
+      ok: true,
+      valor: { data: '2026-01-25', descricao: 'Aniversário de SP', tribunal: 'TRT2' },
+    })
+    expect(validarFeriado({ data: '2026-01-25', descricao: 'Aniversário de SP', tribunal: 'tjsp' }, existentes)).toEqual({
+      ok: false,
+      erro: 'Já existe um feriado nessa data para o TJSP.',
+    })
+  })
+
+  it('recusa sigla que não parece de tribunal', () => {
+    expect(validarFeriado({ data: '2026-01-25', descricao: 'x', tribunal: '2' }, []).ok).toBe(false)
+    expect(validarFeriado({ data: '2026-01-25', descricao: 'x', tribunal: 'T' }, []).ok).toBe(false)
   })
 })
 

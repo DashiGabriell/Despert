@@ -185,6 +185,7 @@ export function useFeriados(orgId: string) {
         .select('*')
         .eq('organizacao_id', orgId)
         .order('data', { ascending: true })
+        .order('tribunal', { ascending: true })
       if (error) throw error
       return data
     },
@@ -431,7 +432,7 @@ export function useSalvarConfiguracaoOrganizacao(orgId: string, userId: string) 
 export function useCriarFeriado(orgId: string) {
   const invalidar = useInvalidar(chaves.feriados(orgId))
   return useMutation({
-    mutationFn: async (feriado: { data: string; descricao: string }) => {
+    mutationFn: async (feriado: { data: string; descricao: string; tribunal: string }) => {
       const { error } = await cliente()
         .from('feriados_organizacao')
         .insert({ ...feriado, organizacao_id: orgId })
@@ -444,12 +445,13 @@ export function useCriarFeriado(orgId: string) {
 export function useRemoverFeriado(orgId: string) {
   const invalidar = useInvalidar(chaves.feriados(orgId))
   return useMutation({
-    mutationFn: async (data: string) => {
+    mutationFn: async (feriado: { data: string; tribunal: string }) => {
       const { error } = await cliente()
         .from('feriados_organizacao')
         .delete()
         .eq('organizacao_id', orgId)
-        .eq('data', data)
+        .eq('data', feriado.data)
+        .eq('tribunal', feriado.tribunal)
       if (error) throw error
     },
     onSuccess: invalidar,

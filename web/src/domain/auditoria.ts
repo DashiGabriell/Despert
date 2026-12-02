@@ -159,7 +159,9 @@ function identificar(registro: Pick<RegistroAuditoria, 'acao' | 'antes' | 'depoi
       : `processo ${String(linha.numero_processo ?? '')}`
   }
   if (tabela === 'feriados_organizacao') {
-    return [formatarData(typeof linha.data === 'string' ? linha.data : null), linha.descricao].filter(Boolean).join(' · ')
+    return [formatarData(typeof linha.data === 'string' ? linha.data : null), linha.descricao, linha.tribunal]
+      .filter(Boolean)
+      .join(' · ')
   }
   if (tabela === 'convites' || tabela === 'membros') {
     const papel = typeof linha.papel === 'string' ? formatarValor('papel', linha.papel, new Map()) : ''

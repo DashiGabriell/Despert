@@ -39,6 +39,7 @@ export function fabricarPrazo(parcial: Partial<Prazo> = {}): Prazo {
     partes: 'ACME LTDA (Polo ativo)',
     prazo_dias: 15,
     origem_prazo: 'Identificado no texto',
+    contagem: 'uteis',
     data_disponibilizacao: '2026-10-01',
     data_publicacao: '2026-10-02',
     inicio_prazo: '2026-10-05',

@@ -226,15 +226,17 @@ function Feriados({ orgId }: { orgId: string }) {
           <tr>
             <th>Data</th>
             <th>Descrição</th>
+            <th>Tribunal</th>
           </tr>
         </thead>
         <tbody>
-          {feriados.isPending && <Carregando colunas={2} />}
-          {feriados.isSuccess && lista.length === 0 && <Vazio colunas={2} texto="Nenhum feriado local." />}
+          {feriados.isPending && <Carregando colunas={3} />}
+          {feriados.isSuccess && lista.length === 0 && <Vazio colunas={3} texto="Nenhum feriado local." />}
           {lista.map((f) => (
-            <tr key={f.data}>
+            <tr key={`${f.data}-${f.tribunal}`}>
               <td className="whitespace-nowrap">{formatarData(f.data)}</td>
               <td data-label="Descrição">{f.descricao}</td>
+              <td data-label="Tribunal">{f.tribunal || 'Todos'}</td>
             </tr>
           ))}
         </tbody>

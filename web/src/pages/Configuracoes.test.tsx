@@ -57,7 +57,10 @@ vi.mock('../data/queries', () => ({
   useConfiguracaoOrganizacao: () => ({ data: CONFIG_ORG, isPending: false, isError: false }),
   useMembros: () => ({ data: membros }),
   useFeriados: () => ({
-    data: [{ organizacao_id: 'org-1', data: '2026-02-16', descricao: 'Carnaval' }],
+    data: [
+      { organizacao_id: 'org-1', data: '2026-02-16', descricao: 'Carnaval', tribunal: '' },
+      { organizacao_id: 'org-1', data: '2026-01-25', descricao: 'Aniversário de São Paulo', tribunal: 'TJSP' },
+    ],
     isSuccess: true,
     isError: false,
   }),
@@ -120,7 +123,8 @@ describe('tela de Configurações', () => {
     mostrar()
     expect(screen.getByLabelText('Dias para trás')).toHaveValue(7)
     expect(screen.getByLabelText('Data')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Remover' })).toBeEnabled()
+    expect(screen.getByLabelText('Tribunal')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Remover' })[0]).toBeEnabled()
 
     await userEvent.clear(screen.getByLabelText('Dias para trás'))
     await userEvent.type(screen.getByLabelText('Dias para trás'), '10')
@@ -129,6 +133,14 @@ describe('tela de Configurações', () => {
       expect.objectContaining({ dias_retroativos: 10, prazo_padrao_dias: 15, webhook_token: 'TokenDaOrganizacao123' }),
       expect.anything(),
     )
+  })
+
+  it('avisa que o feriado sem tribunal vale para todos e mostra o tribunal de cada um', () => {
+    mostrar()
+    expect(screen.getByRole('note')).toHaveTextContent('1 feriado vale para todos os tribunais')
+    const linhas = screen.getAllByRole('row')
+    expect(linhas.some((l) => /Carnaval.*Todos/.test(l.textContent ?? ''))).toBe(true)
+    expect(linhas.some((l) => /Aniversário de São Paulo.*TJSP/.test(l.textContent ?? ''))).toBe(true)
   })
 
   it.each(['advogado', 'assistente', 'leitura'] as const)('%s só vê o resumo do robô e dos feriados', (p) => {

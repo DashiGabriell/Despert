@@ -6,6 +6,7 @@ import { usePlano } from '../data/plano'
 import { useFeriados, usePrazos } from '../data/queries'
 import { useFiltroResponsavel } from '../data/responsaveis'
 import { mesDe } from '../domain/datas'
+import { feriadosPorData } from '../domain/dias'
 import { filtrarPorResponsavel } from '../domain/filtros'
 import { useUserId } from '../lib/auth-context'
 import { useLayout } from '../lib/layout-context'
@@ -40,7 +41,7 @@ export default function Agenda() {
         mes={mes}
         hoje={hoje}
         prazos={filtrarPorResponsavel(prazos.data ?? [], filtroResponsavel.responsavel)}
-        feriados={feriados.data ?? []}
+        feriados={feriadosPorData(feriados.data ?? [])}
         onMudarMes={setMes}
         onAbrirPrazo={abrirPrazo}
         onCriarNoDia={(data) => novoPrazo(data)}

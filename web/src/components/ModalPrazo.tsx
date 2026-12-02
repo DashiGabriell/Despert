@@ -190,8 +190,11 @@ export default function ModalPrazo({
     >
       {precisaConferir(prazo) && (
         <div className={`${alertaAviso} mb-4`}>
-          <strong>Para conferir:</strong> o robô não identificou o prazo com segurança no texto. Confira a
-          publicação e ajuste os dias ou mude o status para Pendente.
+          <strong>Para conferir:</strong>{' '}
+          {prazo.contagem === 'corridos'
+            ? 'o processo parece penal ou de infância e juventude, e o prazo foi contado em dias corridos.'
+            : 'o robô não identificou o prazo com segurança no texto.'}{' '}
+          Confira a publicação e ajuste os dias ou mude o status para Pendente.
         </div>
       )}
       <p className={`${dica} mb-4`}>{AVISO_RESPONSABILIDADE_CURTO}</p>
@@ -288,7 +291,7 @@ export default function ModalPrazo({
         </div>
         <div>
           <label className={rotulo} htmlFor="e-dias">
-            Prazo (dias úteis)
+            {opcoesDias.contagem === 'corridos' ? 'Prazo (dias corridos)' : 'Prazo (dias úteis)'}
           </label>
           <input
             id="e-dias"
@@ -340,9 +343,13 @@ export default function ModalPrazo({
         </div>
       </div>
       <p className={`${dica} mb-3.5`}>
-        {recalculado
-          ? `Vencimento recalculado em dias úteis: ${formatarData(vencimento)}.`
-          : 'Ao mudar o início ou os dias, o vencimento é recalculado em dias úteis (feriados e recesso considerados).'}
+        {opcoesDias.contagem === 'corridos'
+          ? recalculado
+            ? `Vencimento recalculado em dias corridos: ${formatarData(vencimento)}.`
+            : 'Prazo em dias corridos (processo penal ou infância e juventude): ao mudar o início ou os dias, o vencimento é recalculado contando todos os dias; se cair em fim de semana ou feriado, passa para o próximo dia útil.'
+          : recalculado
+            ? `Vencimento recalculado em dias úteis: ${formatarData(vencimento)}.`
+            : 'Ao mudar o início ou os dias, o vencimento é recalculado em dias úteis (feriados do tribunal e recesso considerados).'}
       </p>
       <div>
         <label className={rotulo} htmlFor="e-obs">

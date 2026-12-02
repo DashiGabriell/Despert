@@ -18,7 +18,7 @@ import { usePlano } from '../data/plano'
 import { useHoje } from '../data/relogio'
 import { rotaDev, type Atuacao } from '../domain/acesso'
 import { formatarDataHora } from '../domain/datas'
-import type { DataISO, OpcoesDias } from '../domain/dias'
+import { opcoesDoPrazo, type DataISO, type RegrasDaOrganizacao } from '../domain/dias'
 import { ROTULO_PAPEL } from '../domain/equipe'
 import { contarIndicadores } from '../domain/indicadores'
 import { chaveOrganizacaoPreferida, organizacaoAtiva } from '../domain/organizacao'
@@ -298,9 +298,10 @@ function AreaDaOrganizacao({
       return !atual
     })
 
-  const opcoesDias: OpcoesDias = useMemo(
+  // Feriados com o tribunal de cada um: o recálculo usa só os do tribunal do prazo (ADR-0011).
+  const regrasDias: RegrasDaOrganizacao = useMemo(
     () => ({
-      feriadosLocais: (feriados.data ?? []).map((f) => f.data),
+      feriados: feriados.data ?? [],
       considerarRecesso: configOrganizacao.data?.considerar_recesso ?? true,
     }),
     [feriados.data, configOrganizacao.data?.considerar_recesso],
@@ -517,7 +518,7 @@ function AreaDaOrganizacao({
           key={prazoAberto.id}
           prazo={prazoAberto}
           hoje={hoje}
-          opcoesDias={opcoesDias}
+          opcoesDias={opcoesDoPrazo(regrasDias, prazoAberto)}
           permissoes={{
             editar: plano.escrita && permite('editar_prazo'),
             cumprir: plano.escrita && permite('cumprir_prazo'),
@@ -553,7 +554,7 @@ function AreaDaOrganizacao({
       {modal?.tipo === 'novo' && (
         <ModalNovoPrazo
           dataInicial={modal.data}
-          opcoesDias={opcoesDias}
+          opcoesDoTribunal={(tribunal) => opcoesDoPrazo(regrasDias, { tribunal })}
           onFechar={fechar}
           onCriar={async (registro) => {
             await criar.mutateAsync({ ...registro, djen_id: `manual-${crypto.randomUUID()}` })

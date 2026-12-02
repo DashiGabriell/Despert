@@ -9,12 +9,13 @@ import { alertaErro, botao, botaoPrimario, campo, dica, rotulo } from './ui'
 
 interface Props {
   dataInicial?: string
-  opcoesDias: OpcoesDias
+  /** Opções de contagem para o tribunal digitado (feriados locais dele e os de todos). */
+  opcoesDoTribunal: (tribunal: string) => OpcoesDias
   onCriar: (registro: NovoPrazoManual) => Promise<void>
   onFechar: () => void
 }
 
-export default function ModalNovoPrazo({ dataInicial, opcoesDias, onCriar, onFechar }: Props) {
+export default function ModalNovoPrazo({ dataInicial, opcoesDoTribunal, onCriar, onFechar }: Props) {
   const [form, setForm] = useState({
     processo: '',
     tribunal: '',
@@ -30,8 +31,8 @@ export default function ModalNovoPrazo({ dataInicial, opcoesDias, onCriar, onFec
 
   function alterar(campoAlterado: keyof typeof form, valor: string) {
     const novo = { ...form, [campoAlterado]: valor }
-    if (campoAlterado === 'inicio' || campoAlterado === 'dias') {
-      const calculado = recalcularVencimento(novo.inicio, lerDias(novo.dias), opcoesDias)
+    if (campoAlterado === 'inicio' || campoAlterado === 'dias' || (campoAlterado === 'tribunal' && recalculado)) {
+      const calculado = recalcularVencimento(novo.inicio, lerDias(novo.dias), opcoesDoTribunal(novo.tribunal))
       if (calculado) {
         novo.vencimento = calculado
         setRecalculado(true)
@@ -143,7 +144,7 @@ export default function ModalNovoPrazo({ dataInicial, opcoesDias, onCriar, onFec
         <p className={dica}>
           {recalculado
             ? `Vencimento calculado em dias úteis: ${formatarData(form.vencimento)}.`
-            : 'Preencha início e dias para calcular o vencimento em dias úteis, ou informe o vencimento direto.'}
+            : 'Preencha início e dias para calcular o vencimento em dias úteis (com os feriados locais do tribunal informado), ou informe o vencimento direto.'}
         </p>
         <div className="mt-3.5">
           <label className={rotulo} htmlFor="n-obs">

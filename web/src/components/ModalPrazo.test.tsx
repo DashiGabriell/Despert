@@ -84,6 +84,21 @@ describe('ModalPrazo', () => {
     expect(screen.getByLabelText('Vencimento')).toHaveValue('2026-10-07')
   })
 
+  it('recalcula em dias corridos o prazo penal e explica por que está para conferir', async () => {
+    abrir(fabricarPrazo({ status: 'conferir', contagem: 'corridos' }), { opcoesDias: { contagem: 'corridos' } })
+    expect(screen.getByText(/contado em dias corridos/)).toBeInTheDocument()
+    const dias = screen.getByLabelText('Prazo (dias corridos)')
+    await userEvent.clear(dias)
+    await userEvent.type(dias, '5')
+    // início 05/10/2026 (segunda) é o dia 1 → 5º dia corrido é 09/10 (sexta)
+    expect(screen.getByLabelText('Vencimento')).toHaveValue('2026-10-09')
+    await userEvent.clear(dias)
+    await userEvent.type(dias, '6')
+    // 6º dia corrido cai no sábado 10/10 → passa para segunda 13/10 (12/10 é feriado)
+    expect(screen.getByLabelText('Vencimento')).toHaveValue('2026-10-13')
+    expect(screen.getByText(/Vencimento recalculado em dias corridos: 13\/10\/2026/)).toBeInTheDocument()
+  })
+
   it('destaca prazo para conferir e marca como cumprido pelo detalhe', async () => {
     const { onSalvar } = abrir(fabricarPrazo({ status: 'conferir', origem_prazo: 'Padrão (15 dias)' }))
     expect(screen.getByText(/o robô não identificou o prazo com segurança/)).toBeInTheDocument()

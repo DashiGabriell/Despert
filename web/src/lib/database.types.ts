@@ -5,6 +5,8 @@
  */
 
 export type StatusPrazo = 'pendente' | 'conferir' | 'cumprido' | 'arquivado'
+/** Dias úteis (padrão) ou corridos (processo penal, infância e juventude) — ADR-0011. */
+export type ContagemPrazo = 'uteis' | 'corridos'
 export type TipoMonitoramento = 'oab' | 'processo'
 export type StatusExecucao = 'ok' | 'falha'
 export type Papel = 'dev' | 'advogado'
@@ -128,6 +130,8 @@ export type Feriado = {
   organizacao_id: string
   data: string
   descricao: string
+  /** Sigla do tribunal (TJSP, TRT2); vazio = vale para todos os tribunais (ADR-0011). */
+  tribunal: string
 }
 
 export type Prazo = {
@@ -146,6 +150,7 @@ export type Prazo = {
   partes: string | null
   prazo_dias: number | null
   origem_prazo: string | null
+  contagem: ContagemPrazo
   data_disponibilizacao: string | null
   data_publicacao: string | null
   inicio_prazo: string | null

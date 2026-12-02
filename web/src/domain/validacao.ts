@@ -1,12 +1,21 @@
 import type { EscopoResumo, PapelMembro } from '../lib/database.types'
 import { formatarCNJ, validarCNJ } from './cnj'
 import { ehDataISO } from './datas'
+import { normalizarTribunal } from './dias'
 import { ORIGEM_MANUAL } from './edicao'
 
 export const UFS = [
   'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
   'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
 ] as const
+
+/** Sugestões de sigla para o feriado por tribunal, no formato do DJEN (a lista não é exaustiva). */
+export const SIGLAS_TRIBUNAIS: readonly string[] = [
+  ...UFS.map((uf) => (uf === 'DF' ? 'TJDFT' : `TJ${uf}`)),
+  ...Array.from({ length: 6 }, (_, i) => `TRF${i + 1}`),
+  ...Array.from({ length: 24 }, (_, i) => `TRT${i + 1}`),
+  'TJMMG', 'TJMRS', 'TJMSP', 'STF', 'STJ', 'TST', 'STM', 'TSE',
+]
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
@@ -68,17 +77,37 @@ export function validarMonitoramento(
 export interface NovoFeriado {
   data: string
   descricao: string
+  /** Sigla do tribunal; vazio = vale para todos os tribunais (ADR-0011). */
+  tribunal?: string
 }
+
+export interface FeriadoValido {
+  data: string
+  descricao: string
+  tribunal: string
+}
+
+const SIGLA_TRIBUNAL = /^[A-Z][A-Z0-9]{1,11}$/
 
 export function validarFeriado(
   form: NovoFeriado,
-  existentes: readonly string[],
-): Resultado<NovoFeriado> {
+  existentes: readonly { data: string; tribunal?: string | null }[],
+): Resultado<FeriadoValido> {
   if (!ehDataISO(form.data)) return falha('Informe uma data válida.')
   const descricao = form.descricao.trim()
   if (!descricao) return falha('Descreva o feriado ou a suspensão.')
-  if (existentes.includes(form.data)) return falha('Já existe um feriado cadastrado nessa data.')
-  return { ok: true, valor: { data: form.data, descricao } }
+  const tribunal = normalizarTribunal(form.tribunal)
+  if (tribunal && !SIGLA_TRIBUNAL.test(tribunal)) {
+    return falha('Informe a sigla do tribunal (ex.: TJSP, TRT2) ou deixe em branco para todos os tribunais.')
+  }
+  if (existentes.some((f) => f.data === form.data && normalizarTribunal(f.tribunal) === tribunal)) {
+    return falha(
+      tribunal
+        ? `Já existe um feriado nessa data para o ${tribunal}.`
+        : 'Já existe um feriado nessa data para todos os tribunais.',
+    )
+  }
+  return { ok: true, valor: { data: form.data, descricao, tribunal } }
 }
 
 // ---------------------------------------------------------------- prazo manual

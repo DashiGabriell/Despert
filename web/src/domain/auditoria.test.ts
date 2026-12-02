@@ -103,6 +103,15 @@ describe('descreverRegistro', () => {
     expect(
       descreverRegistro(
         fabricarRegistro({
+          acao: 'insert:feriados_organizacao',
+          depois: { data: '2026-01-25', descricao: 'Aniversário de SP', tribunal: 'TJSP' },
+        }),
+        NOMES,
+      ),
+    ).toBe('25/01/2026 · Aniversário de SP · TJSP')
+    expect(
+      descreverRegistro(
+        fabricarRegistro({
           acao: 'insert:convites',
           detalhe: { email: 'carla@exemplo.com', papel: 'assistente' },
           depois: { papel: 'assistente', token: '•••' },

@@ -3,11 +3,82 @@ import { domingoDePascoa } from './pascoa'
 /** Data no formato ISO `YYYY-MM-DD`, sem fuso — o prazo é calendário, não instante. */
 export type DataISO = string
 
+/**
+ * `uteis`: regra geral do CPC (art. 219). `corridos`: processo penal (CPP, art. 798) e
+ * infância e juventude (ECA, art. 152, § 2º) — ver ADR-0011.
+ */
+export type Contagem = 'uteis' | 'corridos'
+
 export interface OpcoesDias {
-  /** Feriados estaduais/municipais e suspensões de expediente cadastrados pelo advogado. */
+  /** Feriados estaduais/municipais e suspensões de expediente que valem para este prazo. */
   feriadosLocais?: readonly DataISO[]
-  /** Considera o recesso forense de 20/12 a 20/01 (CPC art. 220). */
+  /** Considera o recesso forense de 20/12 a 20/01 (CPC art. 220). Ignorado em dias corridos. */
   considerarRecesso?: boolean
+  /** Padrão: dias úteis. */
+  contagem?: Contagem
+}
+
+/** Feriado local cadastrado pela organização; tribunal vazio vale para todos (ADR-0011). */
+export interface FeriadoLocal {
+  data: DataISO
+  tribunal?: string | null
+}
+
+/** Sigla comparável à do DJEN: maiúsculas, só letras e números (`trt-2` → `TRT2`). */
+export function normalizarTribunal(tribunal: string | null | undefined): string {
+  return (tribunal ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+}
+
+/**
+ * Datas dos feriados locais que valem para um prazo do tribunal: os cadastrados para ele e os
+ * sem tribunal (todos). Prazo sem tribunal só recebe os de todos — na dúvida, menos feriados,
+ * vencimento mais cedo.
+ */
+export function feriadosDoTribunal(
+  feriados: readonly FeriadoLocal[],
+  tribunal: string | null | undefined,
+): DataISO[] {
+  const alvo = normalizarTribunal(tribunal)
+  return feriados
+    .filter((f) => {
+      const deles = normalizarTribunal(f.tribunal)
+      return deles === '' || (alvo !== '' && deles === alvo)
+    })
+    .map((f) => f.data)
+}
+
+/**
+ * Um rótulo por data para a agenda: a descrição com o tribunal ("Aniversário de SP (TJSP)");
+ * duas linhas na mesma data viram um rótulo só.
+ */
+export function feriadosPorData(
+  feriados: readonly (FeriadoLocal & { descricao: string })[],
+): { data: DataISO; descricao: string }[] {
+  const porData = new Map<DataISO, string[]>()
+  for (const f of feriados) {
+    const tribunal = normalizarTribunal(f.tribunal)
+    const rotulo = tribunal ? `${f.descricao} (${tribunal})` : f.descricao
+    porData.set(f.data, [...(porData.get(f.data) ?? []), rotulo])
+  }
+  return [...porData].map(([data, rotulos]) => ({ data, descricao: rotulos.join(' · ') }))
+}
+
+/** O que a organização configura e vale para o cálculo de qualquer prazo dela. */
+export interface RegrasDaOrganizacao {
+  feriados: readonly FeriadoLocal[]
+  considerarRecesso: boolean
+}
+
+/** Opções de contagem de um prazo: feriados do tribunal dele e a forma de contar. */
+export function opcoesDoPrazo(
+  regras: RegrasDaOrganizacao,
+  prazo: { tribunal?: string | null; contagem?: Contagem | null },
+): OpcoesDias {
+  return {
+    feriadosLocais: feriadosDoTribunal(regras.feriados, prazo.tribunal),
+    considerarRecesso: regras.considerarRecesso,
+    contagem: prazo.contagem === 'corridos' ? 'corridos' : 'uteis',
+  }
 }
 
 function paraData(iso: DataISO): Date {
@@ -80,14 +151,22 @@ export function proximoDiaUtil(iso: DataISO, opcoes: OpcoesDias = {}): DataISO {
 }
 
 /**
- * Calcula o vencimento somando dias úteis a partir do início.
- * O dia de início vale como dia 1 (mesma regra do robô — ver ADR-0002).
+ * Calcula o vencimento a partir do início, que vale como dia 1 (mesma regra do robô — ver
+ * ADR-0002). Em dias úteis, pula fins de semana, feriados e recesso. Em dias corridos (ADR-0011),
+ * conta todos os dias, sem recesso, e o vencimento que cair em fim de semana ou feriado passa
+ * para o próximo dia útil.
  */
 export function calcularVencimento(
   inicio: DataISO,
   dias: number,
   opcoes: OpcoesDias = {},
 ): DataISO {
+  if (opcoes.contagem === 'corridos') {
+    const semRecesso: OpcoesDias = { ...opcoes, considerarRecesso: false }
+    const primeiro = ehDiaUtil(inicio, semRecesso) ? inicio : proximoDiaUtil(inicio, semRecesso)
+    const fim = paraISO(somaDias(paraData(primeiro), dias - 1))
+    return ehDiaUtil(fim, semRecesso) ? fim : proximoDiaUtil(fim, semRecesso)
+  }
   let atual = ehDiaUtil(inicio, opcoes) ? inicio : proximoDiaUtil(inicio, opcoes)
   for (let decorridos = 1; decorridos < dias; decorridos++) {
     atual = proximoDiaUtil(atual, opcoes)

@@ -33,6 +33,7 @@ import { novoToken } from '../domain/token'
 import {
   validarConfiguracaoOrganizacao,
   validarConfiguracaoPessoal,
+  SIGLAS_TRIBUNAIS,
   validarFeriado,
   type FormConfiguracaoOrganizacao,
   type FormConfiguracaoPessoal,
@@ -382,16 +383,15 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
   const remover = useRemoverFeriado(orgId)
   const [data, setData] = useState('')
   const [descricao, setDescricao] = useState('')
+  const [tribunal, setTribunal] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const lista = feriados.data ?? []
   const altera = podeAlterar && escrita
+  const paraTodos = lista.filter((f) => !f.tribunal).length
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    const resultado = validarFeriado(
-      { data, descricao },
-      lista.map((f) => f.data),
-    )
+    const resultado = validarFeriado({ data, descricao, tribunal }, lista)
     if (!resultado.ok) {
       setErro(resultado.erro)
       return
@@ -401,6 +401,7 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
       onSuccess: () => {
         setData('')
         setDescricao('')
+        setTribunal('')
         avisar('Feriado adicionado. Vale para os próximos cálculos.', 'ok')
       },
       onError: (falha) => setErro(`Não foi possível adicionar: ${mensagemDeErro(falha)}`),
@@ -412,11 +413,25 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
       <h2 className="text-2xl font-bold text-navy">Feriados e suspensões locais</h2>
       <p className={`${dica} mb-4`}>
         Os feriados nacionais e a Sexta-feira Santa já são considerados. Cadastre aqui carnaval, Corpus
-        Christi, feriados estaduais e municipais e suspensões de expediente do tribunal.
+        Christi, feriados estaduais e municipais e suspensões de expediente. Feriado estadual, municipal ou
+        suspensão de um tribunal leva a sigla dele (como aparece nos seus prazos: TJSP, TRT2, TRF3) e só
+        conta nos prazos desse tribunal; sem tribunal, conta em todos.
         {!podeAlterar && ' Só o Administrador da organização altera esta lista.'}
       </p>
+      {paraTodos > 0 && (
+        <div className={`${alertaAviso} mb-4`} role="note">
+          {paraTodos === 1 ? '1 feriado vale' : `${paraTodos} feriados valem`} para todos os tribunais. Isso está
+          certo para Carnaval e Corpus Christi. Se algum for estadual, municipal ou de um tribunal só, remova e
+          cadastre de novo com a sigla do tribunal: valendo para todos, ele adia os prazos dos outros tribunais e o
+          vencimento mostrado fica depois do real.
+        </div>
+      )}
       {podeAlterar && (
-        <form onSubmit={enviar} noValidate className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <form
+          onSubmit={enviar}
+          noValidate
+          className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,9rem)_auto]"
+        >
           <div>
             <label className={rotulo} htmlFor="f-data">
               Data
@@ -435,6 +450,25 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
               onChange={(e) => setDescricao(e.target.value)}
             />
           </div>
+          <div>
+            <label className={rotulo} htmlFor="f-tribunal">
+              Tribunal
+            </label>
+            <input
+              id="f-tribunal"
+              placeholder="Todos"
+              list="f-tribunais"
+              autoCapitalize="characters"
+              className={campo}
+              value={tribunal}
+              onChange={(e) => setTribunal(e.target.value)}
+            />
+            <datalist id="f-tribunais">
+              {SIGLAS_TRIBUNAIS.map((sigla) => (
+                <option key={sigla} value={sigla} />
+              ))}
+            </datalist>
+          </div>
           <button type="submit" className={botaoPrimario} disabled={criar.isPending || !escrita}>
             Adicionar
           </button>
@@ -450,6 +484,7 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
             <tr>
               <th>Data</th>
               <th>Descrição</th>
+              <th>Tribunal</th>
               {podeAlterar && (
                 <th>
                   <span className="sr-only">Ações</span>
@@ -460,15 +495,16 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
           <tbody>
             {feriados.isSuccess && lista.length === 0 && (
               <tr>
-                <td colSpan={podeAlterar ? 3 : 2} className={vazioTabela}>
+                <td colSpan={podeAlterar ? 4 : 3} className={vazioTabela}>
                   Nenhum feriado local cadastrado.
                 </td>
               </tr>
             )}
             {lista.map((f) => (
-              <tr key={f.data}>
+              <tr key={`${f.data}-${f.tribunal}`}>
                 <td className="whitespace-nowrap">{formatarData(f.data)}</td>
                 <td data-label="Descrição">{f.descricao}</td>
+                <td data-label="Tribunal">{f.tribunal || 'Todos'}</td>
                 {podeAlterar && (
                   <td className="text-right">
                     <button
@@ -476,7 +512,7 @@ function Feriados({ orgId, podeAlterar }: { orgId: string; podeAlterar: boolean 
                       className={botaoPerigoPequeno}
                       disabled={!altera}
                       onClick={() =>
-                        remover.mutate(f.data, {
+                        remover.mutate({ data: f.data, tribunal: f.tribunal }, {
                           onSuccess: () => avisar('Feriado removido.'),
                           onError: (falha) => avisar(`Não foi possível remover: ${mensagemDeErro(falha)}`, 'erro'),
                         })
