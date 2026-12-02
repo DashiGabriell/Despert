@@ -24,7 +24,7 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
   termos: {
     id: 'termos',
     titulo: 'Termos de uso',
-    atualizadoEm: '2026-11-16',
+    atualizadoEm: '2026-12-02',
     secoes: [
       {
         titulo: '1. O serviço',
@@ -43,8 +43,9 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
       {
         titulo: '3. Cálculo de prazos',
         paragrafos: [
-          'Os vencimentos são estimados com base no texto da publicação, em feriados nacionais, em feriados e suspensões que você cadastrar e, se ativado, no recesso forense. Quando o texto não der segurança, o prazo fica marcado “Para conferir”.',
-          'Erros de digitação no DJEN, omissões do tribunal, feriados locais não cadastrados ou interpretação divergente do texto podem gerar data diferente da que vale no processo. Sempre confira o vencimento nos autos antes de agir.',
+          'Os vencimentos são estimados com base no texto da publicação, em feriados nacionais, em feriados e suspensões que você cadastrar para cada tribunal (ou para todos) e, se ativado, no recesso forense. Quando o texto não der segurança, o prazo fica marcado “Para conferir”.',
+          'Publicações identificadas como de processo penal ou de infância e juventude, pela classe e pelo órgão informados no DJEN, são contadas em dias corridos e ficam marcadas “Para conferir”. Prazos que podem ser em dobro (Fazenda Pública, Ministério Público, Defensoria) também ficam para conferir e não são dobrados automaticamente.',
+          'Erros de digitação no DJEN, omissões do tribunal, feriados locais não cadastrados ou cadastrados para o tribunal errado, classificação incorreta do tipo de processo ou interpretação divergente do texto podem gerar data diferente da que vale no processo. Sempre confira o vencimento nos autos antes de agir.',
         ],
       },
       {

@@ -21,7 +21,7 @@ describe('DocumentoLegal', () => {
     renderizar('/termos')
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument()
     expect(screen.getByText(/não substitui a análise do advogado/i)).toBeInTheDocument()
-    expect(screen.getByText(/Atualizado em 16 de novembro de 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/Atualizado em 2 de dezembro de 2026/)).toBeInTheDocument()
   })
 
   it('mostra a Política de privacidade', () => {

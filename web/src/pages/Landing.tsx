@@ -22,11 +22,15 @@ const PERGUNTAS: readonly [string, string][] = [
   ],
   [
     'E se a publicação não disser o prazo?',
-    'O prazo entra com o número de dias padrão que você define nas configurações e fica marcado “Para conferir”, assim como textos com mais de um prazo ou prazo em horas. Você ajusta os dias e o vencimento é recalculado.',
+    'O prazo entra com o número de dias padrão que você define nas configurações e fica marcado “Para conferir”, assim como textos com mais de um prazo, prazo em horas ou um número de dias fora de uma ordem clara de intimação (numa suspensão ou numa audiência, por exemplo). Você ajusta os dias e o vencimento é recalculado.',
   ],
   [
     'Feriados locais entram na conta?',
-    'Os feriados nacionais já vêm no cálculo. Os estaduais, os municipais e as suspensões de expediente você cadastra uma vez e passam a valer nos prazos calculados a partir daí; os que já existem você ajusta na edição. O recesso forense de 20/12 a 20/01 é considerado, se você quiser.',
+    'Os feriados nacionais já vêm no cálculo. Os estaduais, os municipais e as suspensões de expediente você cadastra uma vez, com o tribunal a que se aplicam, e eles passam a valer nos prazos daquele tribunal calculados a partir daí; os prazos que já existem você ajusta na edição. Carnaval e Corpus Christi podem valer para todos os tribunais. O recesso forense de 20/12 a 20/01 é considerado, se você quiser.',
+  ],
+  [
+    'E prazo penal ou em dobro?',
+    'Publicações de processo penal e da infância e juventude são contadas em dias corridos, como mandam o CPP e o ECA, e entram sempre “Para conferir”. Quando o prazo pode ser em dobro (Fazenda Pública, Ministério Público, Defensoria), o Despert também marca “Para conferir”, mas não dobra o prazo sozinho.',
   ],
   [
     'O que acontece quando o teste termina?',
@@ -103,15 +107,16 @@ function Publicacao() {
           <div>
             <dt className="font-display text-2xl font-bold text-primary">15 dias úteis, lidos no texto</dt>
             <dd className="mt-1.5 leading-relaxed text-ink/85">
-              Quando o texto não informa o prazo, traz mais de um ou fala em horas, o prazo fica marcado “Para conferir”
-              em vez de virar um chute.
+              Quando o texto não informa o prazo, traz mais de um, fala em horas ou cita os dias fora de uma ordem de
+              intimação, o prazo fica marcado “Para conferir” em vez de virar um chute.
             </dd>
           </div>
           <div>
             <dt className="font-display text-2xl font-bold text-navy">Vencimento em 23/10</dt>
             <dd className="mt-1.5 leading-relaxed text-ink/85">
               Começa no primeiro dia útil depois da publicação e pula fins de semana, feriados nacionais, os feriados
-              locais que você cadastrar e o recesso forense.
+              locais que você cadastrar para cada tribunal e o recesso forense. No penal e na infância e juventude, conta
+              em dias corridos e pede conferência.
             </dd>
           </div>
         </dl>
