@@ -41,7 +41,7 @@ De onde vieram os dias do prazo: identificados no texto da publicação, ajustad
 _Avoid_: fonte, tipo de prazo
 
 **Para conferir**:
-Situação de um prazo cuja origem não deu segurança — texto sem prazo, mais de um prazo no texto ou prazo em horas. Sinaliza que o advogado deve validar antes de confiar na data.
+Situação de um prazo cuja origem não deu segurança — texto sem prazo, mais de um prazo no texto, prazo em horas, número fora de uma ordem clara de intimação, prazo contado em dias corridos ou possível prazo em dobro. Sinaliza que o advogado deve validar antes de confiar na data.
 _Avoid_: pendente de revisão, dúvida
 
 **Início do prazo**:
@@ -49,15 +49,23 @@ O primeiro dia útil após a publicação, a partir do qual os dias do prazo pas
 _Avoid_: data inicial, começo
 
 **Vencimento**:
-O último dia útil em que a manifestação ainda é tempestiva. Contagem em dias úteis, com o dia de início valendo como dia 1.
+O último dia útil em que a manifestação ainda é tempestiva. Contagem em dias úteis, com o dia de início valendo como dia 1; nos prazos em dias corridos, conta todos os dias e, se cair em dia que não é útil, passa para o próximo dia útil.
 _Avoid_: deadline, data limite
 
 **Dia útil**:
-Dia em que o expediente forense corre: dia de semana que não seja feriado nacional, feriado local cadastrado nem recesso.
+Dia em que o expediente forense corre: dia de semana que não seja feriado nacional, feriado local cadastrado para o tribunal do prazo (ou para todos) nem recesso.
 _Avoid_: dia de semana, dia útil bancário
 
+**Feriado local**:
+Feriado estadual, municipal ou suspensão de expediente cadastrado pela organização. Tem um tribunal (sigla do DJEN, como TJSP ou TRT2) e só conta nos prazos dele; sem tribunal, conta em todos (Carnaval, Corpus Christi).
+_Avoid_: feriado regional, ponto facultativo
+
+**Contagem**:
+Forma de contar os dias do prazo: em dias úteis (regra geral do CPC) ou em dias corridos (processo penal e infância e juventude), identificada pela classe e pelo órgão da publicação. Prazo em dias corridos fica sempre Para conferir.
+_Avoid_: dias seguidos, dias contínuos
+
 **Recesso forense**:
-Período de 20/12 a 20/01 em que o prazo não corre (CPC art. 220). Considerado quando a configuração da organização assim determina.
+Período de 20/12 a 20/01 em que o prazo não corre (CPC art. 220). Considerado quando a configuração da organização assim determina; não se aplica aos prazos em dias corridos.
 _Avoid_: férias, recesso de fim de ano
 
 **Urgência**:

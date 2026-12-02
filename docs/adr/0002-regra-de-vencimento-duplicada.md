@@ -11,3 +11,4 @@ A regra de vencimento (dias úteis, feriados, recesso, início em dia útil segu
 ## Consequences
 
 - Mudança na regra de dias úteis é **duas** alterações sincronizadas; o teste na app protege uma delas. Se divergirem, o advogado vê vencimento diferente entre a captura e a edição — a especificação no GLOSSARY é o que os dois lados têm que seguir.
+- [ADR-0011](./0011-feriado-por-tribunal-dias-corridos-e-deteccao-restrita.md) estende a duplicação a feriado por tribunal, dias corridos, classificação da publicação e leitura dos dias no texto; o teste de paridade (`web/src/domain/paridade-n8n.test.ts`) compara todos esses trechos.

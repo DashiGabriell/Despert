@@ -15,7 +15,7 @@ Copie `.env.example` para `.env` e preencha com a URL e a chave pública do Supa
 
 Estrutura:
 
-- `src/domain/` — regras puras de prazo (dias úteis, urgência, filtros, busca, edição, validação), testadas sem DOM
+- `src/domain/` — regras puras de prazo (dias úteis e corridos, feriado por tribunal, leitura do prazo no texto, urgência, filtros, busca, edição, validação), testadas sem DOM
 - `src/data/` — consultas e mutações do Supabase (TanStack Query) e assinatura de tempo real
 - `src/lib/` — cliente Supabase, tipos do schema e contextos (sessão, avisos, layout)
 - `src/pages/` — as telas (login, prazos, agenda, monitoramento, histórico, configurações)
