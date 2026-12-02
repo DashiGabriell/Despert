@@ -1,4 +1,4 @@
--- Papéis, equipe e convites (fase 3, #18). Rode depois do schema.sql, dentro de uma
+-- Papéis, equipe e convites (fase 3, #18). Rode depois das migrações, dentro de uma
 -- transação desfeita no final: não grava nada.
 --   begin; \i supabase/tests/permissoes_papeis.sql rollback;
 -- Cria contas e um Escritório descartáveis e confere cada linha da tabela de permissões

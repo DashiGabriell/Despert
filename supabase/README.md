@@ -13,7 +13,19 @@ Banco multitenant: a **organização** (escritório ou departamento jurídico) �
 ## Aplicar
 
 1. Crie o projeto em [supabase.com](https://supabase.com).
-2. Em **SQL Editor → New query**, cole o conteúdo de [`schema.sql`](./schema.sql) e clique em **Run**.
+2. Aplique as migrações de [`migrations/`](./migrations) com a CLI:
+   ```bash
+   supabase link --project-ref <seu-projeto>
+   supabase db push
+   ```
+   Sem a CLI: **SQL Editor → New query**, cole cada arquivo de `migrations/` na ordem do nome e clique em **Run**.
+
+   **Banco que já tinha o antigo `schema.sql` aplicado:** não rode a linha de base de novo. Marque-a como aplicada e use só as migrações novas:
+   ```bash
+   supabase migration repair --status applied 20261202000000 --linked
+   ```
+
+   **Mudou o banco?** Crie um arquivo novo (`supabase migration new <nome>`), escreva só a alteração e rode `supabase db push`. Nunca edite uma migração já aplicada.
 3. Em **Authentication → Providers → Email**, mantenha **Confirm email** ligado (signup aberto com confirmação).
 4. Em **Authentication → URL Configuration**, coloque a URL do site (ex.: `https://despert.vercel.app`) em **Site URL** — é para lá que o link de confirmação leva.
 
@@ -30,7 +42,7 @@ O script é idempotente: rodar de novo não quebra nada. Ele cria as tabelas **j
 
 ## Acesso dev
 
-O papel fica em `auth.users.raw_app_meta_data.app_role = 'dev'` (só a `service_role` altera; o usuário não consegue se promover). O `schema.sql` já promove a conta `b09286ec-03fb-4025-a934-7dcb455e56c7` e cria:
+O papel fica em `auth.users.raw_app_meta_data.app_role = 'dev'` (só a `service_role` altera; o usuário não consegue se promover). A migração de linha de base (`20261202000000_baseline.sql`) já promove a conta `b09286ec-03fb-4025-a934-7dcb455e56c7` e cria:
 
 - `public.is_dev()`, que lê o papel em `auth.users` (rebaixar ou bloquear vale na hora, sem esperar o token expirar);
 - a policy `dev_acesso_total` em todas as tabelas dos advogados;
@@ -38,7 +50,7 @@ O papel fica em `auth.users.raw_app_meta_data.app_role = 'dev'` (só a `service_
 - `auditoria` e o gatilho `auditar()`, que registra toda escrita de um dev e, nos planos com auditoria, toda alteração de um membro (veja "Auditoria e exportação");
 - as funções `admin_listar_contas()` e `admin_metricas()` do painel.
 
-Depois de rodar o `schema.sql`:
+Depois de aplicar as migrações:
 
 1. Publique a Edge Function que cria contas, redefine senhas, bloqueia, exclui e troca papéis:
    ```bash
@@ -46,9 +58,9 @@ Depois de rodar o `schema.sql`:
    ```
    Sem a CLI: **Edge Functions → Deploy a new function → Via Editor**, nome `admin`, cole [`functions/admin/index.ts`](./functions/admin/index.ts). Deixe **Verify JWT** ligado. `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` já vêm nos segredos padrão da função.
 2. Recarregue o site com a conta dev: ele confere o papel no banco e abre `/dashitecnology`.
-3. Para promover outra conta depois: painel dev → **Usuários → Gerenciar → Promover a dev** (ou o mesmo `update` do fim do `schema.sql` com outro id).
+3. Para promover outra conta depois: painel dev → **Usuários → Gerenciar → Promover a dev** (ou o mesmo `update` do fim da linha de base com outro id).
 
-Se a URL do webhook estava salva por advogado (versão anterior), o `schema.sql` copia a mais recente para `configuracao_sistema` antes de remover a coluna antiga.
+Se a URL do webhook estava salva por advogado (versão anterior), a linha de base copia a mais recente para `configuracao_sistema` antes de remover a coluna antiga.
 
 ## Planos, limites, teste e carência
 
@@ -118,7 +130,7 @@ Sem erro = isolamento ok. Qualquer vazamento interrompe com a mensagem do que A 
 3. Abra outra janela anônima, entre como a advogada 2: o monitoramento da advogada 1 **não pode aparecer**.
 4. Repita para um prazo manual criado pela advogada 1.
 
-Se a advogada 2 enxergar qualquer coisa da advogada 1, a policy não foi aplicada — confira se o `schema.sql` rodou sem erro.
+Se a advogada 2 enxergar qualquer coisa da advogada 1, a policy não foi aplicada — confira se as migrações rodaram sem erro.
 
 ## Tipos gerados para a aplicação
 

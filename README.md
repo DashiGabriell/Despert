@@ -11,7 +11,7 @@ Aplicação para advogados não perderem prazos processuais. O robô (n8n) lê o
 
 | Pasta | O quê | Como subir |
 | --- | --- | --- |
-| [`supabase/`](./supabase/README.md) | schema multitenant com RLS | rodar `schema.sql` no SQL Editor |
+| [`supabase/`](./supabase/README.md) | schema multitenant com RLS | aplicar `migrations/` (`supabase db push`) |
 | [`web/`](./web/README.md) | aplicação (prazos, agenda, monitoramento, histórico, configurações) | Vercel |
 | [`n8n/`](./n8n/README.md) | robô multitenant | importar o JSON no n8n da VPS |
 

@@ -1,5 +1,5 @@
 /**
- * Tipos do schema multitenant (supabase/schema.sql).
+ * Tipos do schema multitenant (supabase/migrations).
  * Regenerar com a Supabase CLI quando o schema mudar:
  *   supabase gen types typescript --project-id <projeto> > src/lib/database.types.ts
  */

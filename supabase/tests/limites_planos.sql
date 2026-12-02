@@ -1,4 +1,4 @@
--- Limites do plano reforçados no banco (ADR-0008). Rode depois do schema.sql, dentro de uma
+-- Limites do plano reforçados no banco (ADR-0008). Rode depois das migrações, dentro de uma
 -- transação desfeita no final: não grava nada.
 --   begin; \i supabase/tests/limites_planos.sql rollback;
 -- Cria duas contas descartáveis e uma organização Solo de teste para A, e tenta passar de

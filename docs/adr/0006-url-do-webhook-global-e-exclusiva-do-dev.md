@@ -13,4 +13,4 @@ Existe um único robô (um workflow multitenant numa VPS), então a Production U
 - O ADR-0004 continua valendo: o Busca agora segue fazendo GET direto do navegador, agora na URL global com o token do advogado.
 - Todos os advogados conseguem ler a URL (o navegador precisa dela para disparar). Ela não é segredo: sem um token válido, o robô não processa ninguém.
 - Sem URL configurada, o botão Busca agora orienta o advogado a aguardar o administrador do sistema.
-- O `schema.sql` migra a URL mais recente que existia por advogado antes de remover a coluna antiga.
+- A migração de linha de base (`supabase/migrations/20261202000000_baseline.sql`) migra a URL mais recente que existia por advogado antes de remover a coluna antiga.

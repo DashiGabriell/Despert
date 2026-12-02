@@ -16,7 +16,7 @@ export type Acao =
   | 'buscar_agora'
   | 'ver_plano'
 
-/** Espelho do RLS em supabase/schema.sql (menos `ver_plano`, só de tela): mudar um exige mudar o outro. */
+/** Espelho do RLS em supabase/migrations (menos `ver_plano`, só de tela): mudar um exige mudar o outro. */
 const PERMISSOES: Record<Acao, readonly PapelMembro[]> = {
   ver_prazos: PAPEIS,
   editar_prazo: ['administrador', 'advogado', 'assistente'],

@@ -31,8 +31,7 @@ export default function VisaoGeral() {
     <div className="space-y-6">
       {metricas.isError && (
         <div className={alertaErro}>
-          Não foi possível carregar as métricas: {mensagemDeErro(metricas.error)}. Confira se o{' '}
-          <code>schema.sql</code> atualizado foi aplicado e se você saiu e entrou de novo depois de virar dev.
+          Não foi possível carregar as métricas: {mensagemDeErro(metricas.error)}. Confira se as migrações mais recentes foram aplicadas e se você saiu e entrou de novo depois de virar dev.
         </div>
       )}
 

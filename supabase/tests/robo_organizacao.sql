@@ -1,4 +1,4 @@
--- Robô por organização (fase 4, #19). Rode depois do schema.sql, dentro de uma transação
+-- Robô por organização (fase 4, #19). Rode depois das migrações, dentro de uma transação
 -- desfeita no final: não grava nada.
 --   begin; \i supabase/tests/robo_organizacao.sql rollback;
 -- Monta um Escritório e um Solo descartáveis e confere, como o n8n (service_role) faria:

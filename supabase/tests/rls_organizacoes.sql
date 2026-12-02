@@ -1,4 +1,4 @@
--- Isolamento entre organizações (ADR-0007). Rode depois do schema.sql, dentro de uma
+-- Isolamento entre organizações (ADR-0007). Rode depois das migrações, dentro de uma
 -- transação desfeita no final: não grava nada.
 --   begin; \i supabase/tests/rls_organizacoes.sql rollback;
 -- B é a organização com mais prazos (a leitura indevida apareceria); A é qualquer outra.

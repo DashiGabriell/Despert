@@ -84,8 +84,8 @@ export default function Organizacoes() {
         </h2>
         {organizacoes.isError && (
           <div className={`${alertaErro} m-3.5`}>
-            Não foi possível carregar: {mensagemDeErro(organizacoes.error)}. Confira se o{' '}
-            <code>supabase/schema.sql</code> atualizado foi aplicado.
+            Não foi possível carregar: {mensagemDeErro(organizacoes.error)}. Confira se as migrações de{' '}
+            <code>supabase/migrations</code> mais recentes foram aplicadas.
           </div>
         )}
         <div className="overflow-x-auto">

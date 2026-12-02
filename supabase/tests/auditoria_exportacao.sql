@@ -1,4 +1,4 @@
--- Auditoria e exportação (fase 5, #20). Rode depois do schema.sql, dentro de uma transação
+-- Auditoria e exportação (fase 5, #20). Rode depois das migrações, dentro de uma transação
 -- desfeita no final: não grava nada.
 --   begin; \i supabase/tests/auditoria_exportacao.sql rollback;
 -- Monta um Escritório e um Solo descartáveis e confere: toda alteração de membro registrada com

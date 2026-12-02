@@ -20,7 +20,7 @@ export interface Limites {
 
 export type AjustesLimites = Partial<Limites>
 
-// Espelho de public.limites_padrao() em supabase/schema.sql: mudar um exige mudar o outro.
+// Espelho de public.limites_padrao() em supabase/migrations: mudar um exige mudar o outro.
 export const LIMITES_PADRAO: Record<Plano, Limites> = {
   solo: {
     usuarios: 1,
@@ -285,7 +285,7 @@ export function diaDaCarencia(org: DadosDeAcesso, hoje: DataISO, carencia: Caren
   return Math.max(0, diasEntre(fim, hoje))
 }
 
-// Espelho de public.etapa_de() em supabase/schema.sql.
+// Espelho de public.etapa_de() em supabase/migrations.
 export function etapaDaOrganizacao(org: DadosDeAcesso, hoje: DataISO, carencia: Carencia): Etapa {
   const dia = diaDaCarencia(org, hoje, carencia)
   if (dia === 0) return org.situacao
