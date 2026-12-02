@@ -125,6 +125,15 @@ begin
   if n <> 1 then raise exception 'Publicação sem dono não foi para o Administrador (para conferir)'; end if;
   r := public.robo_gravar_prazos(org, pub);
   if (r ->> 'novas')::int <> 0 then raise exception 'Publicação repetida gerou prazo de novo'; end if;
+  -- Dias corridos (ADR-0011): a contagem é gravada e o prazo nunca entra como pendente.
+  r := public.robo_gravar_prazos(org, jsonb_build_array(
+    jsonb_build_object('djen_id', 'robo-penal', 'vencimento', hoje + 5, 'status', 'pendente', 'contagem', 'corridos'),
+    jsonb_build_object('djen_id', 'robo-civel', 'vencimento', hoje + 5, 'status', 'pendente')));
+  select count(*) into n from public.prazos
+    where organizacao_id = org and ((djen_id = 'robo-penal' and contagem = 'corridos' and status = 'conferir')
+      or (djen_id = 'robo-civel' and contagem = 'uteis' and status = 'pendente'));
+  if n <> 2 then raise exception 'Contagem em dias corridos não foi gravada como para conferir'; end if;
+  delete from public.prazos where organizacao_id = org and djen_id in ('robo-penal', 'robo-civel');
   r := public.robo_gravar_prazos(solo, jsonb_build_array(jsonb_build_object('djen_id', 'robo-1',
     'advogados', jsonb_build_array(jsonb_build_object('numero', '100', 'uf', 'SP')))));
   if (r ->> 'novas')::int <> 1 then raise exception 'A mesma publicação não virou prazo na outra organização'; end if;

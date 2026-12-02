@@ -205,8 +205,21 @@ begin
   perform set_config('request.jwt.claims', '', true);
   select count(*) into n from jsonb_array_elements(public.robo_lote('manual')) l
     where l ->> 'organizacao_id' = org::text and (l ->> 'dias_retroativos')::int = 9
-      and l -> 'feriados' ? (('2031-02-01'::date + length('administrador'))::text);
+      and l -> 'feriados' @> jsonb_build_array(jsonb_build_object(
+        'data', ('2031-02-01'::date + length('administrador'))::text, 'tribunal', ''));
   if n <> 1 then raise exception 'robo_lote não entregou as configurações e o feriado da organização'; end if;
+  -- Feriado de um tribunal (ADR-0011): a mesma data pode valer para dois tribunais; o robô recebe o tribunal.
+  insert into public.feriados_organizacao (organizacao_id, data, descricao, tribunal) values
+    (org, '2031-02-20', 'Municipal', 'TJSP'), (org, '2031-02-20', 'Municipal', 'TRT2');
+  select count(*) into n from jsonb_array_elements(public.robo_lote('manual')) l
+    where l ->> 'organizacao_id' = org::text
+      and l -> 'feriados' @> '[{"data": "2031-02-20", "tribunal": "TJSP"}, {"data": "2031-02-20", "tribunal": "TRT2"}]';
+  if n <> 1 then raise exception 'robo_lote não entregou o tribunal de cada feriado'; end if;
+  begin
+    insert into public.feriados_organizacao (organizacao_id, data, tribunal) values (org, '2031-02-21', 'tj sp');
+    raise exception 'Aceitou tribunal fora do formato';
+  exception when check_violation then null;
+  end;
   insert into public.prazos (djen_id, user_id) values ('teste-equipe-robo', adv);
   select count(*) into n from public.prazos where djen_id = 'teste-equipe-robo' and organizacao_id = org and responsavel_id = adv;
   if n <> 1 then raise exception 'Prazo do robô não foi para a organização da OAB'; end if;
@@ -219,7 +232,7 @@ begin
   select m.organizacao_id into solo from public.membros m where m.user_id = fora and m.organizacao_id <> org2;
   insert into public.prazos (djen_id, organizacao_id, user_id) values ('teste-equipe-solo', solo, fora);
   select count(*) into n from jsonb_array_elements(public.robo_lote('manual')) l
-    where l ->> 'organizacao_id' = org::text and l -> 'feriados' ? '2031-03-01';
+    where l ->> 'organizacao_id' = org::text and l -> 'feriados' @> '[{"data": "2031-03-01"}]';
   if n <> 0 then raise exception 'Robô usou feriado de outra organização'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', adv2, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);

@@ -143,13 +143,32 @@ create index if not exists buscas_agora_org_idx on public.buscas_agora (organiza
 -- Quando o robô aceitou o disparo: cada registro libera uma única busca.
 alter table public.buscas_agora add column if not exists processada_em timestamptz;
 
--- Feriados locais da organização: uma linha por data, só o Administrador altera.
+-- Feriados locais da organização: uma linha por data e tribunal, só o Administrador altera.
 create table if not exists public.feriados_organizacao (
   organizacao_id uuid not null references public.organizacoes (id) on delete cascade,
   data           date not null,
   descricao      text not null default '',
   primary key (organizacao_id, data)
 );
+-- Tribunal do feriado (ADR-0011), sigla como a do DJEN, sem espaços nem hífens (TJSP, TRT2).
+-- Vazio = vale para todos os tribunais (Carnaval, Corpus Christi; os cadastrados antes disto).
+alter table public.feriados_organizacao add column if not exists tribunal text not null default '';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'feriados_organizacao_tribunal_valido') then
+    alter table public.feriados_organizacao add constraint feriados_organizacao_tribunal_valido
+      check (tribunal ~ '^([A-Z][A-Z0-9]{1,11})?$');
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.feriados_organizacao'::regclass and contype = 'p'
+      and pg_get_constraintdef(oid) like '%tribunal%'
+  ) then
+    alter table public.feriados_organizacao drop constraint if exists feriados_organizacao_pkey;
+    alter table public.feriados_organizacao add constraint feriados_organizacao_pkey
+      primary key (organizacao_id, data, tribunal);
+  end if;
+end $$;
 
 -- Configurações do robô que valem para a organização inteira (só o Administrador altera).
 create table if not exists public.configuracoes_organizacao (
@@ -293,6 +312,9 @@ alter table public.prazos drop constraint if exists prazos_user_id_djen_id_key;
 create unique index if not exists prazos_org_djen_idx on public.prazos (organizacao_id, djen_id);
 -- Outros membros cujas OABs a mesma publicação intimou (o primeiro listado é o responsável).
 alter table public.prazos add column if not exists tambem_intimados uuid[] not null default '{}';
+-- Forma de contar (ADR-0011): dias úteis (padrão) ou corridos (processo penal, infância e juventude).
+alter table public.prazos add column if not exists contagem text not null default 'uteis'
+  check (contagem in ('uteis', 'corridos'));
 
 -- Migração: a tabela antiga de feriados tinha uma linha por advogado; vira uma por data
 -- da organização. Depois de convertida, o nome passa a ser a visão do robô.
@@ -307,7 +329,7 @@ begin
     from public.feriados f
     where f.organizacao_id is not null
     order by f.organizacao_id, f.data, f.descricao
-    on conflict (organizacao_id, data) do nothing;
+    on conflict (organizacao_id, data, tribunal) do nothing;
     drop table public.feriados;
   end if;
 end $$;
@@ -1360,8 +1382,10 @@ begin
       'dias_retroativos', c.dias_retroativos,
       'prazo_padrao_dias', c.prazo_padrao_dias,
       'considerar_recesso', c.considerar_recesso,
+      -- Cada feriado com o tribunal (vazio = todos): o robô aplica só os do tribunal da publicação.
       'feriados', coalesce((
-        select jsonb_agg(f.data order by f.data) from public.feriados_organizacao f where f.organizacao_id = o.id
+        select jsonb_agg(jsonb_build_object('data', f.data, 'tribunal', f.tribunal) order by f.data, f.tribunal)
+        from public.feriados_organizacao f where f.organizacao_id = o.id
       ), '[]'::jsonb),
       'monitoramentos', m.lista
     ) order by o.criado_em, o.id)
@@ -1440,14 +1464,17 @@ begin
     novo := null;
     insert into public.prazos (
       organizacao_id, user_id, responsavel_id, tambem_intimados, djen_id, processo, tribunal, orgao, tipo,
-      classe, partes, prazo_dias, origem_prazo, data_disponibilizacao, data_publicacao, inicio_prazo,
+      classe, partes, prazo_dias, origem_prazo, contagem, data_disponibilizacao, data_publicacao, inicio_prazo,
       vencimento, status, link, teor
     ) values (
       org, resp, resp, coalesce(intimados[2:], '{}'), p ->> 'djen_id', p ->> 'processo', p ->> 'tribunal',
       p ->> 'orgao', p ->> 'tipo', p ->> 'classe', p ->> 'partes', (p ->> 'prazo_dias')::int, p ->> 'origem_prazo',
+      case when p ->> 'contagem' = 'corridos' then 'corridos' else 'uteis' end,
       (p ->> 'data_disponibilizacao')::date, (p ->> 'data_publicacao')::date, (p ->> 'inicio_prazo')::date,
       (p ->> 'vencimento')::date,
-      case when p ->> 'status' = 'pendente' then 'pendente' else 'conferir' end,
+      -- Dias corridos nunca entram como pendente: o advogado confere (ADR-0011).
+      case when p ->> 'status' = 'pendente' and coalesce(p ->> 'contagem', 'uteis') <> 'corridos'
+        then 'pendente' else 'conferir' end,
       p ->> 'link', p ->> 'teor'
     )
     on conflict (organizacao_id, djen_id) do nothing
