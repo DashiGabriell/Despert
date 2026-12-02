@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { urlDisparo } from '../domain/busca'
+import { cabecalhosDisparo, urlDisparo } from '../domain/busca'
 import type { Carencia } from '../domain/planos'
 import type {
   Configuracao,
@@ -16,17 +16,13 @@ import type {
 import { chaves, cliente } from './queries'
 
 /**
- * GET no webhook como o botão Buscar agora faz (ADR-0004). Devolve o status HTTP, ou `null`
- * quando o navegador não deixa ler a resposta (CORS) mas a requisição saiu.
+ * GET no webhook como o botão Buscar agora faz (ADR-0004), com o token no cabeçalho. Devolve o
+ * status HTTP. O cabeçalho exige que o n8n responda ao preflight (CORS); se não responder, o
+ * navegador recusa a chamada e o erro sobe — não há retorno com o token na URL.
  */
-export async function chamarWebhook(url: string): Promise<number | null> {
-  try {
-    const resposta = await fetch(url, { method: 'GET' })
-    return resposta.status
-  } catch {
-    await fetch(url, { method: 'GET', mode: 'no-cors' })
-    return null
-  }
+export async function chamarWebhook(webhook: string, token: string): Promise<number> {
+  const resposta = await fetch(urlDisparo(webhook), { method: 'GET', headers: cabecalhosDisparo(token) })
+  return resposta.status
 }
 
 export const chavesAdmin = {
@@ -201,7 +197,7 @@ export function useCriarOrganizacao() {
       const sb = cliente()
       const membro = await sb.from('membros').select('organizacao_id').eq('user_id', criada.user_id).maybeSingle()
       if (membro.error) throw membro.error
-      if (!membro.data) throw new Error('A conta foi criada sem organização. Rode o schema.sql atualizado.')
+      if (!membro.data) throw new Error('A conta foi criada sem organização. Aplique as migrações atualizadas.')
       const { error } = await sb
         .from('organizacoes')
         .update({ nome: nova.nome, rotulo: nova.rotulo, plano: nova.plano, situacao: 'ativa' })
@@ -295,7 +291,7 @@ export function useDispararBusca() {
       if (!data) throw new Error('A organização desta conta ainda não tem configurações.')
       const registro = await sb.rpc('registrar_busca_agora', { org: org.data })
       if (registro.error) throw registro.error
-      const status = await chamarWebhook(urlDisparo(pedido.webhookUrl, data.webhook_token))
+      const status = await chamarWebhook(pedido.webhookUrl, data.webhook_token)
       await sb.from('auditoria').insert({
         dev_id: pedido.dev.id,
         dev_email: pedido.dev.email ?? null,

@@ -3,7 +3,6 @@ import { alertaAviso, alertaErro, alertaOk, botao, botaoPrimario, campo, cartao,
 import { chamarWebhook, useContasAdmin, useDispararBusca, useSalvarWebhookSistema } from '../../data/admin'
 import { useConfiguracaoSistema } from '../../data/queries'
 import { interpretarTesteWebhook, type ResultadoTesteWebhook } from '../../domain/acesso'
-import { urlDisparo } from '../../domain/busca'
 import { formatarDataHora } from '../../domain/datas'
 import { validarUrlWebhook } from '../../domain/validacao'
 import { useAuth } from '../../lib/auth-context'
@@ -42,8 +41,8 @@ export default function IntegracaoN8n() {
             <FormularioWebhook key={sistema.data.updated_at} sistema={sistema.data} />
           ) : (
             <div className={alertaErro}>
-              A linha de <code>configuracao_sistema</code> não existe. Rode o <code>supabase/schema.sql</code>{' '}
-              atualizado no SQL Editor.
+              A linha de <code>configuracao_sistema</code> não existe. Aplique as migrações de{' '}
+              <code>supabase/migrations</code> no banco.
             </div>
           ))}
       </section>
@@ -88,7 +87,7 @@ function FormularioWebhook({ sistema }: { sistema: ConfiguracaoSistema }) {
     setTeste(null)
     setTestando(true)
     try {
-      setTeste(interpretarTesteWebhook(await chamarWebhook(urlDisparo(resultado.valor, 'teste-de-conexao'))))
+      setTeste(interpretarTesteWebhook(await chamarWebhook(resultado.valor, 'teste-de-conexao')))
     } catch (falha) {
       setTeste({ tipo: 'erro', mensagem: `Não foi possível alcançar o n8n: ${mensagemDeErro(falha)}` })
     } finally {

@@ -22,9 +22,17 @@ export function pendenciaBusca(
   return null
 }
 
-export function urlDisparo(webhook: string, token: string): string {
-  const base = webhook.trim()
-  return `${base}${base.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+/** Cabeçalho que leva o token do Buscar agora ao n8n (ADR-0004): fora da URL, não vai para logs de acesso. */
+export const CABECALHO_TOKEN = 'X-Despert-Token'
+
+/** Endereço do webhook como o dev salvou, sem espaços nas pontas. O token não entra na URL. */
+export function urlDisparo(webhook: string): string {
+  return webhook.trim()
+}
+
+/** Cabeçalhos do disparo. Só caracteres do token que o n8n aceita (letras e números). */
+export function cabecalhosDisparo(token: string): Record<string, string> {
+  return { [CABECALHO_TOKEN]: token.replace(/[^A-Za-z0-9]/g, '') }
 }
 
 /** Milissegundos que ainda faltam para liberar um novo disparo (0 quando liberado). */

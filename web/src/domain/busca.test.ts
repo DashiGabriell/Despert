@@ -5,6 +5,8 @@ import {
   execucaoDoDisparo,
   formatarRestante,
   pendenciaBusca,
+  cabecalhosDisparo,
+  CABECALHO_TOKEN,
   restanteCooldown,
   urlDisparo,
 } from './busca'
@@ -19,14 +21,15 @@ describe('pendenciaBusca', () => {
   })
 })
 
-describe('urlDisparo', () => {
-  it('acrescenta o token na query string respeitando parâmetros existentes', () => {
-    expect(urlDisparo('https://n8n.vps/webhook/monitor-prazos', 'abc')).toBe(
-      'https://n8n.vps/webhook/monitor-prazos?token=abc',
-    )
-    expect(urlDisparo('https://n8n.vps/webhook/x?a=1 ', 'a b')).toBe(
-      'https://n8n.vps/webhook/x?a=1&token=a%20b',
-    )
+describe('disparo do webhook', () => {
+  it('mantém o token fora da URL', () => {
+    expect(urlDisparo(' https://n8n.vps/webhook/monitor-prazos ')).toBe('https://n8n.vps/webhook/monitor-prazos')
+    expect(urlDisparo('https://n8n.vps/webhook/x?a=1')).toBe('https://n8n.vps/webhook/x?a=1')
+  })
+
+  it('manda o token num cabeçalho, só com letras e números', () => {
+    expect(cabecalhosDisparo('abc123')).toEqual({ [CABECALHO_TOKEN]: 'abc123' })
+    expect(cabecalhosDisparo('a b-c\n9')).toEqual({ [CABECALHO_TOKEN]: 'abc9' })
   })
 })
 

@@ -5,7 +5,7 @@ Dois fluxos importáveis:
 - [`monitor-prazos-djen-supabase.n8n.json`](./monitor-prazos-djen-supabase.n8n.json) — o robô. Percorre as **organizações** (ADR-0007), consulta o DJEN para as OABs e processos ativos de cada uma, calcula os vencimentos, grava um prazo por publicação com o responsável certo, registra a execução e manda o resumo a cada membro.
 - [`convites-despert.n8n.json`](./convites-despert.n8n.json) — a cada 5 minutos, manda o e-mail dos convites criados ou reenviados na tela **Equipe**.
 
-As regras ficam no banco (`supabase/schema.sql`, seção "robô por organização"), em funções que só a chave `service_role` executa e que são testadas em `supabase/tests/robo_organizacao.sql`. O n8n só consulta o DJEN, calcula o vencimento e manda os e-mails.
+As regras ficam no banco (`supabase/migrations/`, seção "robô por organização"), em funções que só a chave `service_role` executa e que são testadas em `supabase/tests/robo_organizacao.sql`. O n8n só consulta o DJEN, calcula o vencimento e manda os e-mails.
 
 ```
 Executar manualmente ─┐
@@ -25,16 +25,16 @@ Disparo pelo Site ────┘                                               
 - **Buscar agora**: o site registra o disparo no banco (`registrar_busca_agora`, que confere intervalo mínimo e cota diária da organização) e chama o webhook com o token da organização. O robô só processa se o token existir **e** houver um registro dos últimos 5 minutos ainda não usado; cada registro vale uma busca. Token desconhecido ou chamada direta sem registro: nada acontece.
 - **Etapas do plano** (ADR-0008): em aviso e em somente leitura a organização continua sendo buscada e avisada; depois da carência (suspensa), não.
 - **Prazo único por publicação na organização**: a mesma publicação que intima duas OABs da casa vira um prazo só. Responsável: o dono da primeira OAB da casa listada na publicação (os demais ficam como "também intimados"); sem OAB da casa, quem cadastrou o processo avulso; sem nenhum, o Administrador.
-- **Resumo por membro**: cada um recebe com a própria janela de alerta e preferência ("meus prazos", que inclui os em que é também intimado, ou "todos"; padrão: Advogado "meus", demais "todos"). Às 12:00, só quem tem publicação nova; no Buscar agora, só quem clicou. O Administrador recebe o aviso de pagamento vencido nas etapas de aviso e somente leitura. Quando há processos sem publicação há mais de 30 dias (`robo_processos_parados`, mesma regra do filtro da tela Prazos), o resumo lista os 10 mais parados, fora do turno das 12:00. A seção só aparece depois de aplicar o `schema.sql` atualizado no Supabase; sem isso o resumo sai como antes.
+- **Resumo por membro**: cada um recebe com a própria janela de alerta e preferência ("meus prazos", que inclui os em que é também intimado, ou "todos"; padrão: Advogado "meus", demais "todos"). Às 12:00, só quem tem publicação nova; no Buscar agora, só quem clicou. O Administrador recebe o aviso de pagamento vencido nas etapas de aviso e somente leitura. Quando há processos sem publicação há mais de 30 dias (`robo_processos_parados`, mesma regra do filtro da tela Prazos), o resumo lista os 10 mais parados, fora do turno das 12:00. A seção só aparece depois de aplicar as migrações atualizadas no Supabase; sem isso o resumo sai como antes.
 - **Falhas**: uma falha no DJEN ou na gravação de uma organização não interrompe as outras. Vira uma execução com status `falha`, o resumo sai com o aviso para conferir manualmente e o suporte recebe o detalhe.
 - **Vencimento**: a mesma regra da aplicação (ADR-0002). O trecho entre `// <regra-vencimento>` e `// </regra-vencimento>` no nó **Processar Publicações** é comparado com `web/src/domain/dias.ts` pelo teste `web/src/domain/paridade-n8n.test.ts`: mudou de um lado, mude do outro.
 - **Feriado por tribunal, dias corridos e leitura do prazo** (ADR-0011): cada publicação usa só os feriados locais do tribunal dela (`siglaTribunal`) e os cadastrados para todos. Processo penal e de infância e juventude são contados em dias corridos e gravados como Para conferir; possível prazo em dobro só é sinalizado. A leitura dos dias no texto só aceita como "Identificado no texto" uma ordem clara de intimação. Os trechos `// <classificacao>` e `// <deteccao-prazo>` são cópias de `web/src/domain/classificacao.ts` e `web/src/domain/deteccao.ts` sem os tipos, também cobertas pelo teste de paridade.
-- **Atualização**: aplique o `schema.sql` antes de reimportar este fluxo. O robô novo envia a `contagem` de cada prazo, e a função `robo_gravar_prazos` antiga não tem a coluna. O fluxo ainda aceita a lista de feriados antiga, só com datas.
+- **Atualização**: aplique as migrações (`supabase db push`) antes de reimportar este fluxo. O robô novo envia a `contagem` de cada prazo, e a função `robo_gravar_prazos` antiga não tem a coluna. O fluxo ainda aceita a lista de feriados antiga, só com datas.
 
 ## Pré-requisitos
 
 - n8n self-hosted (1.x ou 2.x) com URL pública em HTTPS — o navegador chama o webhook direto.
-- Banco aplicado com [`supabase/schema.sql`](../supabase/schema.sql) (fase 4 ou posterior).
+- Banco aplicado com as [migrações em `supabase/migrations/`](../supabase/migrations) (fase 4 ou posterior).
 - Uma conta Google para enviar os e-mails (Gmail).
 
 ## 1. Importar
@@ -84,7 +84,10 @@ Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado 
    - os prazos capturados aparecem em **Prazos** sem recarregar a página, com o responsável preenchido;
    - o resumo chega no e-mail de alertas de quem clicou.
 3. No n8n, **Executions** mostra a execução; se algo falhou, o nó em vermelho indica onde.
-4. Teste o token: abra `https://seu-n8n.com/webhook/monitor-prazos?token=errado` no navegador. A execução termina em **Montar Lote** sem processar ninguém. O mesmo acontece com o token certo sem clicar no botão (não há registro do Buscar agora).
+4. Teste o token: `curl -H 'X-Despert-Token: errado' https://seu-n8n.com/webhook/monitor-prazos`. A execução termina em **Montar Lote** sem processar ninguém. O mesmo acontece com o token certo sem clicar no botão (não há registro do Buscar agora). O token vai no cabeçalho `X-Despert-Token`; a query `?token=` ainda é aceita só para sites antigos (remova a leitura dela no nó **Configurar** depois de atualizar o site).
+5. Teste o CORS, que o cabeçalho exige: `curl -i -X OPTIONS -H 'Origin: https://seu-site.com' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: x-despert-token' https://seu-n8n.com/webhook/monitor-prazos` deve responder com `Access-Control-Allow-Origin` e liberar o cabeçalho `x-despert-token`. O nó **Disparo pelo Site** já tem `Allowed Origins (CORS) = *`. Se atrás de um proxy (nginx, Traefik) o preflight for barrado, libere `OPTIONS` e o cabeçalho `X-Despert-Token`.
+
+**Ordem de atualização:** importe o fluxo novo no n8n primeiro (ele aceita cabeçalho e query) e só depois publique o site.
 5. Em **Equipe**, convide um e-mail seu. Em até 5 minutos o convite chega e a linha passa de "E-mail na fila" para "E-mail enviado em…".
 6. Para rodar todas as organizações na hora, abra o robô e clique em **Test workflow** (gatilho "Executar manualmente").
 
@@ -95,6 +98,6 @@ Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado 
 | "Buscar agora" fica em "Buscando…" e expira em 3 min | URL errada em `/dashitecnology/n8n` (Test URL em vez de Production URL), fluxo inativo, organização sem monitoramento ativo ou fluxo antigo ainda importado |
 | Site diz que o robô não foi ativado pelo administrador | A URL do webhook está vazia em `/dashitecnology/n8n` |
 | Nó HTTP do Supabase com 401 | Credencial com a chave `anon`/publishable em vez da `service_role`, ou credencial não selecionada no nó |
-| Nó HTTP do Supabase com 404 em `/rpc/robo_...` | `schema.sql` da fase 4 não aplicado, ou `SUPABASE_URL` de outro projeto |
+| Nó HTTP do Supabase com 404 em `/rpc/robo_...` | migrações da fase 4 não aplicadas, ou `SUPABASE_URL` de outro projeto |
 | Resumo ou convite não chega | Credencial Gmail expirada; reautorize. A execução continua registrada no Histórico e o convite segue na fila |
 | Execução com status `falha` | DJEN fora do ar ou lento; o detalhe aparece no Histórico e no e-mail ao suporte |

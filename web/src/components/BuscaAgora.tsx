@@ -4,6 +4,7 @@ import { usePlano } from '../data/plano'
 import { useBuscasAgora, useCancelarBuscaAgora, useExecucoes, useRegistrarBuscaAgora } from '../data/queries'
 import { useAgora } from '../data/relogio'
 import {
+  cabecalhosDisparo,
   estadoDaBusca,
   execucaoDoDisparo,
   LIMITE_ESPERA_MS,
@@ -109,21 +110,15 @@ export default function BuscaAgora({ orgId, token, webhookUrl, monitoramentos }:
       avisar(mensagem, 'erro')
     }
 
-    const url = urlDisparo(webhookUrl, token)
     try {
-      const resposta = await fetch(url, { method: 'GET' })
+      const resposta = await fetch(urlDisparo(webhookUrl), { method: 'GET', headers: cabecalhosDisparo(token) })
       if (!resposta.ok) {
         desfazer(`O robô recusou o disparo (HTTP ${resposta.status}). Avise o administrador do sistema.`)
         return
       }
     } catch {
-      // Navegador bloqueou a leitura (CORS): dispara sem ler a resposta.
-      try {
-        await fetch(url, { method: 'GET', mode: 'no-cors' })
-      } catch {
-        desfazer('Não foi possível acessar o robô. Avise o administrador do sistema.')
-        return
-      }
+      desfazer('Não foi possível acessar o robô. Avise o administrador do sistema.')
+      return
     }
     avisar('Busca iniciada no Diário. Costuma levar menos de um minuto.')
   }
