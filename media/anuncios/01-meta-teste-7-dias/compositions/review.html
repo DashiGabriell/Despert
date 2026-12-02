@@ -1,0 +1,138 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #fbf0dc;
+      color: var(--ink, #191f2e);
+      font-family: var(--font-copy, "Source Serif 4", Georgia, serif);
+    }
+    #review-kicker {
+      position: absolute;
+      top: 330px;
+      left: 130px;
+      color: var(--gold-ink, #735a0c);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+    #review-title {
+      position: absolute;
+      top: 385px;
+      left: 130px;
+      width: 820px;
+      color: var(--navy, #14213d);
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 84px;
+      font-weight: 700;
+      line-height: 0.95;
+      text-wrap: balance;
+    }
+    #review-paper {
+      position: absolute;
+      top: 630px;
+      left: 180px;
+      width: 720px;
+      height: 310px;
+      padding: 34px 42px;
+      border: 2px solid #e6dfd3;
+      border-radius: 20px;
+      background: #fffdfa;
+      box-shadow: 0 16px 38px rgba(20, 33, 61, 0.14);
+    }
+    #review-paper-label {
+      color: var(--gold-ink, #735a0c);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+    .review-line {
+      height: 18px;
+      margin-top: 26px;
+      border-radius: 9px;
+      background: #e8e1d7;
+    }
+    .review-line.wide {
+      width: 100%;
+    }
+    .review-line.medium {
+      width: 78%;
+    }
+    .review-line.highlight {
+      width: 86%;
+      background: #f2dfb6;
+      border: 2px solid var(--gold, #c9a227);
+    }
+    #review-stamp {
+      position: absolute;
+      top: 750px;
+      left: 190px;
+      width: 700px;
+      min-height: 132px;
+      border: 7px solid var(--gold-ink, #735a0c);
+      border-radius: 14px;
+      color: var(--gold-ink, #735a0c);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 82px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      background: rgba(251, 240, 220, 0.92);
+    }
+  </style>
+  <div id="root" data-composition-id="review" data-width="1080" data-height="1920">
+    <div id="review-kicker" class="clip" data-start="0" data-duration="4.5" data-track-index="0">
+      QUANDO O TEXTO PEDE REVISÃO
+    </div>
+    <h1 id="review-title" class="clip" data-start="0" data-duration="4.5" data-track-index="1">
+      O Despert sinaliza:<br />“Para conferir”
+    </h1>
+    <div
+      id="review-paper"
+      class="clip"
+      data-start="0.35"
+      data-duration="4.15"
+      data-track-index="2"
+    >
+      <div id="review-paper-label">PUBLICAÇÃO DE EXEMPLO · DADOS DE EXEMPLO</div>
+      <div class="review-line wide"></div>
+      <div class="review-line highlight"></div>
+      <div class="review-line medium"></div>
+    </div>
+    <div
+      id="review-stamp"
+      class="clip"
+      data-start="1.1"
+      data-duration="3.4"
+      data-track-index="3"
+      data-layout-allow-occlusion
+    >
+      PARA CONFERIR
+    </div>
+  </div>
+  <script>
+    const reviewTimeline = gsap.timeline({ paused: true });
+    reviewTimeline.fromTo(
+      "#review-title",
+      { y: 24, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.42, ease: "power3.out" },
+      0.12,
+    );
+    reviewTimeline.fromTo(
+      "#review-paper",
+      { y: 44, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" },
+      0.35,
+    );
+    reviewTimeline.fromTo(
+      "#review-stamp",
+      { scale: 0.78, rotation: -8, opacity: 0 },
+      { scale: 1, rotation: -4, opacity: 1, duration: 0.52, ease: "back.out(1.5)" },
+      1.05,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["review"] = reviewTimeline;
+  </script>
+</template>

@@ -1,0 +1,150 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--paper, #f8f5ef);
+      color: var(--ink, #191f2e);
+      font-family: var(--font-copy, "Source Serif 4", Georgia, serif);
+    }
+    #hook-office {
+      position: absolute;
+      left: 0;
+      top: 720px;
+      width: 1080px;
+      height: 1160px;
+      overflow: hidden;
+    }
+    #hook-office img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+    }
+    #hook-kicker {
+      position: absolute;
+      top: 330px;
+      left: 130px;
+      color: var(--gold-ink, #735a0c);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+    #hook-title {
+      position: absolute;
+      top: 390px;
+      left: 130px;
+      width: 820px;
+      color: var(--navy, #14213d);
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 112px;
+      font-weight: 700;
+      line-height: 0.91;
+      text-wrap: balance;
+    }
+    #hook-title span {
+      color: var(--wine, #8b1e2d);
+    }
+    #hook-question {
+      position: absolute;
+      top: 640px;
+      left: 130px;
+      color: var(--ink, #191f2e);
+      font-size: 48px;
+      font-weight: 600;
+    }
+    #hook-paper {
+      position: absolute;
+      top: 720px;
+      left: 140px;
+      width: 800px;
+      min-height: 260px;
+      padding: 34px 42px;
+      border: 2px solid var(--line, #e6dfd3);
+      border-radius: 20px;
+      background: #fffdfa;
+      box-shadow: 0 16px 38px rgba(20, 33, 61, 0.18);
+    }
+    #hook-paper-head {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 28px;
+      color: var(--gold-ink, #735a0c);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+    #hook-paper h2 {
+      margin: 24px 0 12px;
+      color: var(--navy, #14213d);
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 60px;
+      line-height: 1;
+    }
+    .hook-paper-line {
+      width: 610px;
+      height: 18px;
+      margin-top: 15px;
+      border-radius: 9px;
+      background: #e8e1d7;
+    }
+    .hook-paper-line.short {
+      width: 440px;
+    }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-office" data-layout-ignore>
+      <img src="assets/brand/bg-login-mobile.webp" alt="" />
+    </div>
+    <div id="hook-kicker" class="clip" data-start="0" data-duration="7" data-track-index="0">
+      PUBLICAÇÃO NO DJEN
+    </div>
+    <h1
+      id="hook-title"
+      class="clip"
+      data-start="0"
+      data-duration="7"
+      data-track-index="1"
+      data-hold
+    >
+      O DJEN<br /><span>publicou.</span>
+    </h1>
+    <p id="hook-question" class="clip" data-start="0" data-duration="7" data-track-index="2">
+      E agora?
+    </p>
+    <div id="hook-paper" class="clip" data-start="0.5" data-duration="6.5" data-track-index="3">
+      <div id="hook-paper-head">
+        <span>PUBLICAÇÃO DE EXEMPLO</span>
+        <span>DJEN</span>
+      </div>
+      <h2>INTIMAÇÃO</h2>
+      <div class="hook-paper-line"></div>
+      <div class="hook-paper-line short"></div>
+    </div>
+  </div>
+  <script>
+    const hookTimeline = gsap.timeline({ paused: true });
+    hookTimeline.fromTo(
+      "#hook-title",
+      { y: 38, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.48, ease: "power3.out" },
+      0.12,
+    );
+    hookTimeline.fromTo(
+      "#hook-question",
+      { y: 20, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.38, ease: "power2.out" },
+      0.52,
+    );
+    hookTimeline.fromTo(
+      "#hook-paper",
+      { x: 150, y: 55, rotation: 4, opacity: 0 },
+      { x: 0, y: 0, rotation: -1, opacity: 1, duration: 0.68, ease: "power4.out" },
+      0.82,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["hook"] = hookTimeline;
+  </script>
+</template>

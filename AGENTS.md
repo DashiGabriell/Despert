@@ -42,6 +42,14 @@ Issues e specs vivem no GitHub Issues de `DashiGabriell/Despert`, operados via `
 
 Vocabulário padrão de cinco labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
 
+### Produto
+
+O que o Despert é, para quem, como o prazo nasce, planos, telas e o que o produto não faz: `docs/produto.md`. Leia antes de mudar regra de prazo, copy, preço, plano, robô ou fluxo de cobrança.
+
 ### Domain docs
 
 Single-context: `GLOSSARY.md` na raiz e `docs/adr/`. See `docs/agents/domain.md`.
+
+### Carrosséis de Instagram
+
+Conteúdo de Instagram usa a skill `carrossel-despert` (`.agents/skills/carrossel-despert/SKILL.md`): cartelas em HTML renderizadas pelo Chrome (`media/carrosseis/render_html.py`), no estilo de `media/_referencias/reestilizacao/postagens/`, com identidade em `brand.md` e série em `media/carrosseis/PLANO.md`. Não usar o renderizador Pillow da skill global `instagram-carousel-skill`; dela vale só a estratégia de conteúdo.

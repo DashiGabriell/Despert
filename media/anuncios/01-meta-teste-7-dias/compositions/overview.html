@@ -1,0 +1,176 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--paper, #f8f5ef);
+      color: var(--ink, #191f2e);
+      font-family: var(--font-copy, "Source Serif 4", Georgia, serif);
+    }
+    #overview-kicker {
+      position: absolute;
+      top: 320px;
+      left: 130px;
+      color: var(--gold-ink, #735a0c);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+    #overview-title {
+      position: absolute;
+      top: 370px;
+      left: 130px;
+      width: 820px;
+      color: var(--navy, #14213d);
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 82px;
+      font-weight: 700;
+      line-height: 0.86;
+      text-wrap: balance;
+    }
+    #overview-title span {
+      color: var(--wine, #8b1e2d);
+    }
+    .overview-card {
+      position: absolute;
+      left: 135px;
+      width: 810px;
+      height: 140px;
+      padding: 24px 34px;
+      border: 2px solid var(--line, #e6dfd3);
+      border-radius: 20px;
+      background: #fffdfa;
+      box-shadow: 0 12px 28px rgba(20, 33, 61, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 30px;
+    }
+    #overview-list {
+      top: 530px;
+    }
+    #overview-agenda {
+      top: 690px;
+    }
+    #overview-email {
+      top: 850px;
+    }
+    .overview-number {
+      flex: 0 0 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--navy, #14213d);
+      color: var(--gold, #c9a227);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 40px;
+      font-weight: 700;
+    }
+    .overview-copy strong {
+      display: block;
+      color: var(--navy, #14213d);
+      font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .overview-copy span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted, #6b6157);
+      font-size: 30px;
+      line-height: 1.1;
+    }
+    #overview-email .overview-copy strong {
+      font-size: 42px;
+    }
+  </style>
+  <div data-hf-id="hf-j86k" id="root" data-composition-id="overview" data-width="1080" data-height="1920">
+    <div data-hf-id="hf-6h4d"
+      id="overview-kicker"
+      class="clip"
+      data-start="0"
+      data-duration="10"
+      data-track-index="0"
+    >
+      ACOMPANHAMENTO
+    </div>
+    <h1 data-hf-id="hf-445c"
+      id="overview-title"
+      class="clip"
+      data-start="0"
+      data-duration="10"
+      data-track-index="1"
+    >
+      Prazos organizados<br data-hf-id="hf-x5px" />em <span data-hf-id="hf-pck0">um só lugar</span>
+    </h1>
+    <div data-hf-id="hf-msdx"
+      id="overview-list"
+      class="clip overview-card"
+      data-start="0.4"
+      data-duration="9.6"
+      data-track-index="2"
+    >
+      <span data-hf-id="hf-4vgl" class="overview-number">01</span>
+      <div data-hf-id="hf-nulh" class="overview-copy">
+        <strong data-hf-id="hf-7r45">Lista</strong>
+        <span data-hf-id="hf-6wgp">Prazos organizados por urgência</span>
+      </div>
+    </div>
+    <div data-hf-id="hf-3lta"
+      id="overview-agenda"
+      class="clip overview-card"
+      data-start="0.8"
+      data-duration="9.2"
+      data-track-index="3"
+    >
+      <span data-hf-id="hf-62do" class="overview-number">02</span>
+      <div data-hf-id="hf-ea61" class="overview-copy">
+        <strong data-hf-id="hf-8uy2">Agenda mensal</strong>
+        <span data-hf-id="hf-82sq">Vencimentos distribuídos no mês</span>
+      </div>
+    </div>
+    <div data-hf-id="hf-rsez"
+      id="overview-email"
+      class="clip overview-card"
+      data-start="1.2"
+      data-duration="8.8"
+      data-track-index="4">
+      <span data-hf-id="hf-5o2n" class="overview-number">03</span>
+      <div data-hf-id="hf-fh34" class="overview-copy">
+        <strong data-hf-id="hf-4zn1">Resumo diário por e-mail</strong>
+        <span data-hf-id="hf-cpw0">Vencimentos e publicações novas</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const overviewTimeline = gsap.timeline({ paused: true });
+    overviewTimeline.fromTo(
+      "#overview-title",
+      { y: 28, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.42, ease: "power3.out" },
+      0.1,
+    );
+    overviewTimeline.fromTo(
+      "#overview-list",
+      { x: -90, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.45, ease: "power3.out" },
+      0.38,
+    );
+    overviewTimeline.fromTo(
+      "#overview-agenda",
+      { x: 90, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.45, ease: "power3.out" },
+      0.72,
+    );
+    overviewTimeline.fromTo(
+      "#overview-email",
+      { x: -90, opacity: 0 },
+      { x: 0, opacity: 1, duration: 0.45, ease: "power3.out" },
+      1.05,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["overview"] = overviewTimeline;
+  </script>
+</template>

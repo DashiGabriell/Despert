@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despert: post 01, início do prazo</title>
+<link rel="stylesheet" href="../../carrosseis/_base/estilo.css">
+</head>
+<body>
+
+<header class="barra">
+  <img src="../../_brand/logos/logo-despert-256.png" alt="" width="34" height="34">
+  <div>
+    <div class="nome">Despert: post 01, início do prazo</div>
+    <div class="sub">Post único &middot; 4:5 &middot; 1080x1350</div>
+  </div>
+  <div class="espaco"></div>
+  <div class="grupo" role="group" aria-label="Escala">
+    <button type="button" data-e="0.3">30%</button>
+    <button type="button" data-e="0.4" aria-pressed="true">40%</button>
+    <button type="button" data-e="0.6">60%</button>
+    <button type="button" data-e="1">100%</button>
+  </div>
+</header>
+
+<main class="deck">
+
+<section class="slide" id="s01">
+  <div class="etiqueta"><span class="n">01</span><span class="t">Publicação não é o início do prazo</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../../_brand/logos/logo-despert-256.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos &middot; DJEN</span></div>
+      <span class="chip chip-coin">Dica de prazo</span>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">O ponto que mais confunde</p>
+      <h1 class="ct-h1" style="font-size:92px">Publicação não é o <span class="vinho">início</span> do prazo</h1>
+
+      <div class="painel">
+        <div class="painel-h">
+          <span class="rot">Dia da publicação</span>
+          <span class="chip chip-linha">não conta</span>
+        </div>
+        <p>O Diário publica a intimação. Esse dia fica de fora da contagem.</p>
+      </div>
+
+      <div class="seta" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v14"/><path d="m6 13 6 6 6-6"/></svg>
+      </div>
+
+      <div class="resultado">
+        <span class="rot">Início do prazo</span>
+        <strong class="data menor">1º dia útil depois</strong>
+        <p class="quando">da publicação · é aí que começa a contagem</p>
+        <div class="chips"><span class="chip">vale como dia 1</span></div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Di&aacute;rio publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+</main>
+
+<script>
+  // exportação: ?solo=N mostra só a cartela N, em tamanho real
+  var p = new URLSearchParams(location.search).get('solo');
+  if (p) {
+    document.body.classList.add('solo');
+    var alvo = document.getElementById('s' + String(p).padStart(2, '0'));
+    if (alvo) alvo.classList.add('ativo');
+  }
+  // escala de visualização
+  document.querySelectorAll('[data-e]').forEach(function (b) {
+    b.onclick = function () {
+      document.documentElement.style.setProperty('--e', b.dataset.e);
+      document.querySelectorAll('[data-e]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    };
+  });
+</script>
+</body>
+</html>

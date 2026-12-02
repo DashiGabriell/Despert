@@ -1,0 +1,37 @@
+{
+  "nome": "Despert",
+  "cores": {
+    "vinho": "#8B1E2D",
+    "vinho-suave": "#F6E8EA",
+    "azul-marinho": "#14213D",
+    "azul-marinho-suave": "#22325A",
+    "dourado": "#C9A227",
+    "dourado-texto": "#735A0C",
+    "dourado-suave": "#FBF0DC",
+    "papel": "#F8F5EF",
+    "papel-secundario": "#F1EDE6",
+    "cartao": "#FFFFFF",
+    "texto": "#191F2E",
+    "texto-secundario": "#6B6157",
+    "linha": "#E6DFD3",
+    "perigo": "#C62828",
+    "perigo-suave": "#FBEAEA",
+    "alerta": "#B7791F",
+    "ok": "#2E7D4F",
+    "ok-suave": "#E5F1EA",
+    "info-suave": "#E8EBF2"
+  },
+  "regras": [
+    "Vinho como acento das palavras-chave.",
+    "Dourado (#C9A227) so em detalhes e fundo escuro; texto dourado sobre fundo claro usa #735A0C.",
+    "Titulos em azul-marinho; fundo padrao e o papel."
+  ],
+  "fontes": {
+    "titulos": "Cormorant Garamond 600/700 (_brand/fontes/CormorantGaramond-VF.ttf)",
+    "texto": "Source Serif 4 400-700 (_brand/fontes/SourceSerif4-VF.ttf)",
+    "fallback": "Georgia, serif"
+  },
+  "formato": { "largura": 1080, "altura": 1350, "proporcao": "4:5", "capa_no_grid_do_perfil": "3:4 (corta as laterais)" },
+  "rodape": "O Diário publica. O Despert conta o prazo.",
+  "assinatura": "Monitor de prazos · DJEN"
+}

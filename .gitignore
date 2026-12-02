@@ -44,3 +44,14 @@ Thumbs.db
 # Skills CLI (symlinks recriados pelo `npx skills update`)
 .claude/
 .cursor/
+
+# Mídia: renders e arquivos pesados ficam fora do Git
+media/**/out/
+*.mp4
+*.mov
+*.mp3
+*.wav
+media/**/.hyperframes/
+media/**/.thumbnails/
+media/**/.waveform-cache/
+media/**/debug.log

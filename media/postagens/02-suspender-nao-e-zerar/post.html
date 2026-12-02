@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despert: post 02, suspender não é zerar</title>
+<link rel="stylesheet" href="../../carrosseis/_base/estilo.css">
+</head>
+<body class="f-1x1">
+
+<header class="barra">
+  <img src="../../_brand/logos/logo-despert-256.png" alt="" width="34" height="34">
+  <div>
+    <div class="nome">Despert: post 02, suspender não é zerar</div>
+    <div class="sub">Post único &middot; 1:1 &middot; 1080x1080</div>
+  </div>
+  <div class="espaco"></div>
+  <div class="grupo" role="group" aria-label="Escala">
+    <button type="button" data-e="0.3">30%</button>
+    <button type="button" data-e="0.4" aria-pressed="true">40%</button>
+    <button type="button" data-e="0.6">60%</button>
+    <button type="button" data-e="1">100%</button>
+  </div>
+</header>
+
+<main class="deck">
+
+<section class="slide" id="s01">
+  <div class="etiqueta"><span class="n">01</span><span class="t">Suspender não é zerar</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../../_brand/logos/logo-despert-256.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos &middot; DJEN</span></div>
+      <span class="chip chip-coin">Recesso forense</span>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">O erro mais comum</p>
+      <h2 class="ct-h2">Suspender <span class="vinho">não é zerar</span></h2>
+      <p class="ct-lead">Os dias já contados continuam valendo. Depois de 20/01, a contagem segue de onde parou.</p>
+
+      <div class="etapas" style="margin-top:36px">
+        <div class="etapa" style="min-height:300px">
+          <span class="rot">Antes de 20/12</span>
+          <strong>Dias já contados</strong>
+          <span class="chip chip-navy">ficam valendo</span>
+        </div>
+        <div class="etapa pausa" style="min-height:300px">
+          <span class="rot">20/12 a 20/01</span>
+          <strong>Pausa</strong>
+          <span class="chip chip-coin">nada conta</span>
+        </div>
+        <div class="etapa segue" style="min-height:300px">
+          <span class="rot">Depois de 20/01</span>
+          <strong>Segue de onde parou</strong>
+          <span class="chip">dias que faltam</span>
+        </div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Di&aacute;rio publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+</main>
+
+<script>
+  // exportação: ?solo=N mostra só a cartela N, em tamanho real
+  var p = new URLSearchParams(location.search).get('solo');
+  if (p) {
+    document.body.classList.add('solo');
+    var alvo = document.getElementById('s' + String(p).padStart(2, '0'));
+    if (alvo) alvo.classList.add('ativo');
+  }
+  // escala de visualização
+  document.querySelectorAll('[data-e]').forEach(function (b) {
+    b.onclick = function () {
+      document.documentElement.style.setProperty('--e', b.dataset.e);
+      document.querySelectorAll('[data-e]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    };
+  });
+</script>
+</body>
+</html>

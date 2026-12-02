@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Despert: carrossel 01, como contar prazo em dias úteis</title>
+<link rel="stylesheet" href="../_base/estilo.css">
+</head>
+<body>
+
+<header class="barra">
+  <img src="../_assets/selo.png" alt="" width="34" height="34">
+  <div>
+    <div class="nome">Despert: carrossel 01</div>
+    <div class="sub">Como contar prazo em dias úteis sem errar · 8 slides 4:5</div>
+  </div>
+  <div class="espaco"></div>
+  <div class="grupo" role="group" aria-label="Escala">
+    <button type="button" data-e="0.3">30%</button>
+    <button type="button" data-e="0.4" aria-pressed="true">40%</button>
+    <button type="button" data-e="0.6">60%</button>
+    <button type="button" data-e="1">100%</button>
+  </div>
+</header>
+
+<main class="deck">
+
+<!-- ============================================ 01 CAPA -->
+<section class="slide" id="s01">
+  <div class="etiqueta"><span class="n">01</span><span class="t">Capa</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">01/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">Para quem responde por prazo</p>
+      <h1 class="ct-h1">Como contar prazo em dias úteis <span class="vinho">sem errar</span></h1>
+      <p class="ct-lead" style="max-width:30ch">O início, a conta e o vencimento, na ordem certa.</p>
+      <div class="capa-img">
+        <img src="../_assets/escritorio.webp" alt="">
+        <div class="capa-fita">
+          <span class="chip chip-coin">Passo a passo</span>
+          <span class="chip chip-linha">Deslize para ver</span>
+        </div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 02 PUBLICAÇÃO NÃO É INÍCIO -->
+<section class="slide" id="s02">
+  <div class="etiqueta"><span class="n">02</span><span class="t">Publicação não é o início</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">02/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">O ponto que mais confunde</p>
+      <h2 class="ct-h2">Publicação não é o <span class="vinho">início</span> do prazo</h2>
+
+      <div class="painel">
+        <div class="painel-h">
+          <span class="rot">Dia da publicação</span>
+          <span class="chip chip-linha">não conta</span>
+        </div>
+        <p>O Diário publica a intimação. Esse dia fica de fora da contagem.</p>
+      </div>
+
+      <div class="seta" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v14"/><path d="m6 13 6 6 6-6"/></svg>
+      </div>
+
+      <div class="resultado">
+        <span class="rot">Início do prazo</span>
+        <strong class="data menor">1º dia útil depois</strong>
+        <p class="quando">da publicação · é aí que começa a contagem</p>
+        <div class="chips"><span class="chip">vale como dia 1</span></div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 03 PASSO 1 -->
+<section class="slide" id="s03">
+  <div class="etiqueta"><span class="n">03</span><span class="t">Passo 1: ache o início</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">03/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">Passo 1</p>
+      <h2 class="ct-h2">Ache o <span class="vinho">início</span></h2>
+      <p class="ct-lead">O início é o primeiro dia útil depois da publicação. Publicado numa sexta, o prazo começa na segunda.</p>
+
+      <div class="semana">
+        <div class="dia pub"><span class="sem">Sexta</span><span class="papel">Dia da publicação</span><span class="chip tag">não conta</span></div>
+        <div class="dia fds"><span class="sem">Sábado</span><span class="papel">Fim de semana</span><span class="chip chip-linha tag">não é dia útil</span></div>
+        <div class="dia fds"><span class="sem">Domingo</span><span class="papel">Fim de semana</span><span class="chip chip-linha tag">não é dia útil</span></div>
+        <div class="dia ini"><span class="sem">Segunda</span><span class="papel">Início do prazo</span><span class="chip tag">dia 1</span></div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 04 PASSO 2 -->
+<section class="slide" id="s04">
+  <div class="etiqueta"><span class="n">04</span><span class="t">Passo 2: conte só dias úteis</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">04/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">Passo 2</p>
+      <h2 class="ct-h2">Conte só <span class="vinho">dias úteis</span></h2>
+
+      <div class="colunas">
+        <div class="col fraca">
+          <div class="tit">Não contam</div>
+          <ul>
+            <li><span class="ic2">×</span><span>Sábado e domingo</span></li>
+            <li><span class="ic2">×</span><span>Feriado nacional</span></li>
+            <li><span class="ic2">×</span><span>Feriado local cadastrado</span></li>
+            <li><span class="ic2">×</span><span>Recesso forense, de 20/12 a 20/01</span></li>
+          </ul>
+        </div>
+        <div class="col forte">
+          <div class="tit">Contam</div>
+          <ul>
+            <li><span class="ic2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Segunda a sexta, fora feriados</span></li>
+            <li><span class="ic2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>O dia de início vale como dia 1</span></li>
+            <li><span class="ic2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Só os dias em que o expediente forense corre</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 05 EXEMPLO -->
+<section class="slide" id="s05">
+  <div class="etiqueta"><span class="n">05</span><span class="t">Exemplo de 5 dias úteis</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">05/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">Exemplo · prazo de 5 dias úteis</p>
+      <h2 class="ct-h2">Dia a dia, em <span class="vinho">dezembro</span></h2>
+
+      <div class="grade">
+        <div class="dias-semana"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+        <div class="celulas">
+          <div class="cel fora"><span class="n">30</span></div>
+          <div class="cel fora"><span class="n">1</span></div>
+          <div class="cel fora"><span class="n">2</span></div>
+          <div class="cel fora"><span class="n">3</span></div>
+          <div class="cel"><span class="n">4</span><span class="pt pt-pub">Publicação</span></div>
+          <div class="cel fds"><span class="n">5</span></div>
+          <div class="cel fds"><span class="n">6</span></div>
+
+          <div class="cel"><span class="n">7</span><span class="pt pt-dia">Dia 1</span></div>
+          <div class="cel"><span class="n">8</span><span class="pt pt-dia">Dia 2</span></div>
+          <div class="cel"><span class="n">9</span><span class="pt pt-dia">Dia 3</span></div>
+          <div class="cel"><span class="n">10</span><span class="pt pt-dia">Dia 4</span></div>
+          <div class="cel"><span class="n">11</span><span class="pt pt-venc">Dia 5</span></div>
+          <div class="cel fds"><span class="n">12</span></div>
+          <div class="cel fds"><span class="n">13</span></div>
+        </div>
+      </div>
+
+      <div class="legenda-grade">
+        <span class="chip chip-navy">Publicação: sexta, 4/12</span>
+        <span class="chip chip-coin">Início: segunda, 7/12</span>
+        <span class="chip chip-danger">Vencimento: sexta, 11/12</span>
+      </div>
+      <p class="nota">Exemplo ilustrativo, sem feriados no período.</p>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 06 PASSO 3 -->
+<section class="slide" id="s06">
+  <div class="etiqueta"><span class="n">06</span><span class="t">Passo 3: confira o vencimento</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">06/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">Passo 3</p>
+      <h2 class="ct-h2">Confira o <span class="vinho">vencimento</span></h2>
+      <p class="ct-lead">O vencimento é o último dia útil da contagem.</p>
+
+      <div class="resultado" style="margin-top:34px">
+        <span class="rot">Vencimento calculado · exemplo</span>
+        <strong class="data">11/12</strong>
+        <p class="quando">sexta-feira · último dia útil para ser tempestivo</p>
+        <div class="chips">
+          <span class="chip">5 dias úteis</span>
+          <span class="chip">início 07/12</span>
+        </div>
+      </div>
+
+      <div class="nunca">
+        <div class="rot">O vencimento nunca cai em</div>
+        <div class="chips">
+          <span class="chip">Sábado</span>
+          <span class="chip">Domingo</span>
+          <span class="chip">Feriado</span>
+          <span class="chip">Recesso forense</span>
+        </div>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 07 PARA CONFERIR -->
+<section class="slide" id="s07">
+  <div class="etiqueta"><span class="n">07</span><span class="t">Para conferir</span></div>
+  <div class="cartela-wrap"><article class="ct">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">07/08</div>
+    </header>
+    <div class="ct-corpo">
+      <p class="ct-kicker">Quando o texto não dá segurança</p>
+      <h2 class="ct-h2">Texto sem data <span class="vinho">clara?</span></h2>
+
+      <div class="selo-grande">
+        <span class="badge">Para conferir</span>
+        <p>O Despert não chuta. Ele sinaliza para você validar antes de confiar na data.</p>
+      </div>
+
+      <div class="casos">
+        <div class="caso"><div class="ic">!</div><p>Texto sem prazo</p></div>
+        <div class="caso"><div class="ic">!</div><p>Mais de um prazo no texto</p></div>
+        <div class="caso"><div class="ic">!</div><p>Prazo em horas</p></div>
+      </div>
+
+      <div class="faixa-confere">
+        <p>Você <b>confere</b> antes de confiar na data.</p>
+      </div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+<!-- ============================================ 08 CHAMADA -->
+<section class="slide" id="s08">
+  <div class="etiqueta"><span class="n">08</span><span class="t">Chamada final</span></div>
+  <div class="cartela-wrap"><article class="ct ct--navy">
+    <header class="ct-topo">
+      <img class="ct-selo" src="../_assets/selo.png" alt="">
+      <div class="ct-marca"><b>Despert</b><span>Monitor de prazos · DJEN</span></div>
+      <div class="ct-num">08/08</div>
+    </header>
+    <div class="ct-corpo">
+      <img class="selo-final" src="../_assets/selo.png" alt="">
+      <h1 class="ct-h1">Salve para o <span class="ouro">próximo prazo.</span></h1>
+      <p class="ct-lead">O passo a passo para consultar na próxima contagem.</p>
+      <div class="selo-sub">Despert · Monitor de prazos · DJEN</div>
+    </div>
+    <footer class="ct-pe"><span class="ct-frase">O Diário publica. O Despert conta o prazo.</span><span class="marca">Despert</span></footer>
+  </article></div>
+</section>
+
+</main>
+
+<script>
+  // exportação: ?solo=N mostra só a cartela N, em tamanho real
+  var p = new URLSearchParams(location.search).get('solo');
+  if (p) {
+    document.body.classList.add('solo');
+    var alvo = document.getElementById('s' + String(p).padStart(2, '0'));
+    if (alvo) alvo.classList.add('ativo');
+  }
+  // escala de visualização
+  document.querySelectorAll('[data-e]').forEach(function (b) {
+    b.onclick = function () {
+      document.documentElement.style.setProperty('--e', b.dataset.e);
+      document.querySelectorAll('[data-e]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    };
+  });
+</script>
+</body>
+</html>

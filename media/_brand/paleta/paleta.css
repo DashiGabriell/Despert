@@ -1,0 +1,14 @@
+/* Paleta e fontes do Despert (espelha _brand/paleta/paleta.json e carrosseis/_base/estilo.css) */
+@font-face{ font-family:"Cormorant Garamond"; font-weight:300 700; src:url("../fontes/CormorantGaramond-VF.ttf") format("truetype"); }
+@font-face{ font-family:"Source Serif 4"; font-weight:200 900; src:url("../fontes/SourceSerif4-VF.ttf") format("truetype"); }
+:root{
+  --vinho:#8b1e2d; --vinho-soft:#f6e8ea;
+  --navy:#14213d; --navy-soft:#22325a;
+  --gold:#c9a227; --gold-ink:#735a0c; --gold-soft:#fbf0dc;
+  --papel:#f8f5ef; --sec:#f1ede6; --card:#ffffff;
+  --ink:#191f2e; --muted:#6b6157; --line:#e6dfd3;
+  --danger:#c62828; --danger-soft:#fbeaea;
+  --alert:#b7791f; --ok:#2e7d4f; --ok-soft:#e5f1ea; --info-soft:#e8ebf2;
+  --serif:"Source Serif 4", Georgia, serif;
+  --display:"Cormorant Garamond", Garamond, Georgia, serif;
+}

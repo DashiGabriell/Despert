@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Despert · captura /prazos (dados de exemplo)</title>
+<style>
+@font-face{ font-family:"Cormorant Garamond"; font-weight:300 700; src:url("../../../_brand/fontes/CormorantGaramond-VF.ttf") format("truetype"); }
+@font-face{ font-family:"Source Serif 4"; font-weight:200 900; src:url("../../../_brand/fontes/SourceSerif4-VF.ttf") format("truetype"); }
+:root{
+  --primary:#8b1e2d; --navy:#14213d; --gold:#c9a227; --gold-ink:#735a0c;
+  --papel:#f8f5ef; --sec:#f1ede6; --card:#fff; --ink:#191f2e; --muted:#6b6157; --line:#e6dfd3;
+  --danger:#c62828; --alert:#b7791f; --ok:#2e7d4f; --radius:16px;
+  --display:"Cormorant Garamond", Garamond, Georgia, serif;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+}
+*{ box-sizing:border-box; }
+body{
+  margin:0; background:
+    radial-gradient(900px 420px at 100% 0%, rgba(139,30,45,.1), transparent 55%),
+    var(--papel);
+  color:var(--ink); font-family:var(--serif); -webkit-font-smoothing:antialiased;
+}
+img{ display:block; }
+.shell{ display:grid; grid-template-columns:248px minmax(0,1fr); min-height:100vh; }
+.sidebar{
+  border-right:1px solid var(--line); background:linear-gradient(180deg,#fff 0%,#fbf9f5 100%);
+  padding:22px 16px; display:flex; flex-direction:column; gap:18px;
+}
+.sb-brand{ display:flex; align-items:center; gap:12px; padding:4px 8px; }
+.sb-brand img{ width:44px; height:44px; object-fit:contain; }
+.sb-brand b{ display:block; font-family:var(--display); font-size:28px; color:var(--navy); line-height:1; }
+.sb-brand span{ display:block; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.org{
+  margin:0 4px; padding:10px 12px; border:1px solid var(--line); border-radius:12px;
+  background:#fff; font-size:14px; font-weight:600; color:var(--navy);
+}
+.nav{ display:flex; flex-direction:column; gap:4px; }
+.nav a{
+  display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:12px;
+  color:var(--ink); text-decoration:none; font-size:15px; font-weight:600;
+}
+.nav a.on{ background:linear-gradient(180deg,#fff 0%,#f8eef0 100%); color:var(--primary); box-shadow:inset 0 0 0 1px rgba(139,30,45,.35); }
+.nav a .ico{ width:18px; height:18px; opacity:.85; }
+.nav a .badge{
+  margin-left:auto; background:#c62828; color:#fff; border-radius:9px;
+  font-size:11px; font-weight:700; padding:2px 7px;
+}
+.sb-foot{ margin-top:auto; border-top:1px solid var(--line); padding-top:14px; }
+.user{ display:flex; align-items:center; gap:10px; padding:4px 6px; }
+.avatar{
+  width:36px; height:36px; border-radius:999px; background:var(--navy); color:#fff;
+  display:grid; place-items:center; font-family:var(--display); font-weight:700; font-size:18px;
+}
+.user .nome{ font-size:14px; font-weight:700; }
+.user .sub{ font-size:11px; color:var(--muted); }
+.main{ padding:28px 36px 40px; min-width:0; }
+.topo{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; }
+.topo h1{ margin:0; font-family:var(--display); font-size:40px; color:var(--navy); line-height:1; }
+.topo p{ margin:8px 0 0; font-size:14px; color:var(--muted); }
+.acoes{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.chip-exemplo{
+  display:inline-flex; align-items:center; padding:8px 14px; border-radius:999px;
+  border:1px solid #ecd9a0; background:#fbf0dc; color:var(--gold-ink);
+  font-size:13px; font-weight:700; letter-spacing:.02em;
+}
+.btn{
+  display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px;
+  border-radius:12px; border:1.5px solid rgba(139,30,45,.4); background:#fff;
+  color:var(--primary); font:inherit; font-size:14px; font-weight:700;
+}
+.btn.forte{ background:var(--primary); color:#fff; border-color:var(--primary); }
+.metrics{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
+.metric{
+  text-align:left; padding:16px 18px; border:1px solid var(--line); border-radius:var(--radius);
+  background:linear-gradient(180deg,#fff 0%,#fbf9f5 100%);
+}
+.metric .lab{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); font-weight:500; }
+.metric .dot{ width:8px; height:8px; border-radius:999px; flex:0 0 auto; }
+.metric strong{ display:block; margin-top:6px; font-family:var(--display); font-size:36px; line-height:1; font-weight:700; }
+.c-danger{ color:var(--danger); } .c-primary{ color:var(--primary); }
+.c-alert{ color:var(--alert); } .c-navy{ color:var(--navy); } .c-ok{ color:var(--ok); }
+.bg-danger{ background:var(--danger); } .bg-primary{ background:var(--primary); }
+.bg-gold{ background:var(--gold); } .bg-navy{ background:var(--navy); } .bg-ok{ background:var(--ok); }
+.card{ border:1px solid var(--line); border-radius:var(--radius); background:linear-gradient(180deg,#fff 0%,#fbf9f5 100%); overflow:hidden; }
+.filtros{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  padding:14px; border-bottom:1px solid var(--line);
+}
+.campo{
+  min-height:40px; padding:0 12px; border:1px solid var(--line); border-radius:12px;
+  background:#fff; color:var(--ink); font:inherit; font-size:14px;
+}
+.campo.search{ min-width:260px; }
+.campo.select{ min-width:150px; }
+.filtros .count{ margin-left:auto; font-size:14px; color:var(--muted); }
+table{ width:100%; border-collapse:collapse; font-size:14.5px; }
+th{
+  padding:12px 16px; text-align:left; border-bottom:1px solid var(--line);
+  background:var(--sec); color:var(--muted); font-size:11.5px; font-weight:700;
+  letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+}
+td{ padding:14px 16px; border-bottom:1px solid var(--line); vertical-align:top; }
+tr:last-child td{ border-bottom:none; }
+tr.conferir td:first-child{ box-shadow:inset 3px 0 0 var(--gold); }
+.badge{
+  display:inline-flex; align-items:center; padding:3px 10px; border-radius:9px;
+  font-size:12px; font-weight:700; white-space:nowrap; border:1px solid transparent;
+}
+.b-vencido{ background:rgba(198,40,40,.12); color:var(--danger); }
+.b-hoje{ background:#c62828; color:#fff; }
+.b-urgente{ background:rgba(183,121,31,.16); color:#8a4b0a; }
+.b-proximo{ background:rgba(201,162,39,.22); color:#5c4a12; }
+.b-futuro{ background:rgba(46,125,79,.14); color:#24633d; }
+.venc strong{ display:block; font-size:15px; }
+.venc .sub, .proc .sub, .trib .sub{ margin-top:3px; font-size:12px; color:var(--muted); }
+.proc .mono{ font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; letter-spacing:.02em; }
+.prazo-dias{ white-space:nowrap; }
+.prazo-dias .conf{ margin-top:2px; font-size:12px; font-weight:700; color:var(--alert); }
+.btn-ok{
+  min-height:32px; padding:0 12px; border:none; border-radius:10px;
+  background:#2e7d4f; color:#fff; font:inherit; font-size:13px; font-weight:700;
+}
+.nota{
+  margin-top:14px; font-size:13px; color:var(--muted);
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Menu">
+    <div class="sb-brand">
+      <img src="../../../_brand/logos/logo-despert-256.png" alt="">
+      <div><b>Despert</b><span>DJEN · CNJ</span></div>
+    </div>
+    <div class="org">Escritório de exemplo</div>
+    <nav class="nav">
+      <a class="on" href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Prazos<span class="badge">2</span></a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18v18H3zM16 2v4M8 2v4M3 10h18"/></svg>Agenda</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg>Monitoramento</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5M3.05 13A9 9 0 1 0 6 5.3L3 8M12 7v5l4 2"/></svg>Histórico</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>Configurações</a>
+    </nav>
+    <div class="sb-foot">
+      <div class="user">
+        <span class="avatar">E</span>
+        <div><div class="nome">exemplo</div><div class="sub">••••@••••.•••</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topo">
+      <div>
+        <h1>Prazos</h1>
+        <p>Última verificação: 01/12/2026, 07:02 — 3 nova(s)</p>
+      </div>
+      <div class="acoes">
+        <span class="chip-exemplo">dados de exemplo</span>
+        <button type="button" class="btn">Prazo manual</button>
+        <button type="button" class="btn forte">Buscar agora</button>
+      </div>
+    </header>
+
+    <div class="metrics" aria-label="Indicadores">
+      <div class="metric"><span class="lab"><span class="dot bg-danger"></span>Vencidos</span><strong class="c-danger">1</strong></div>
+      <div class="metric"><span class="lab"><span class="dot bg-primary"></span>Vencem hoje</span><strong class="c-primary">1</strong></div>
+      <div class="metric"><span class="lab"><span class="dot bg-gold"></span>Próximos 7 dias</span><strong class="c-alert">4</strong></div>
+      <div class="metric"><span class="lab"><span class="dot bg-navy"></span>Para conferir</span><strong class="c-navy">1</strong></div>
+      <div class="metric"><span class="lab"><span class="dot bg-ok"></span>Em aberto</span><strong class="c-ok">6</strong></div>
+    </div>
+
+    <section class="card">
+      <div class="filtros">
+        <input class="campo search" type="search" value="" placeholder="Buscar processo, tribunal, parte, texto…" readonly aria-label="Buscar prazos">
+        <select class="campo select" aria-label="Filtrar por status"><option>Em aberto</option></select>
+        <select class="campo select" aria-label="Ordenar prazos"><option>Ordem: vencimento</option></select>
+        <span class="count">6 prazos</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Situação</th>
+            <th>Vencimento</th>
+            <th>Processo</th>
+            <th>Tribunal / Órgão</th>
+            <th>Tipo</th>
+            <th>Prazo</th>
+            <th><span style="position:absolute;width:1px;height:1px;overflow:hidden">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge b-vencido">Vencido há 3 dias</span></td>
+            <td class="venc"><strong>28/11/2026</strong><div class="sub">Publ. 10/11/2026</div></td>
+            <td class="proc"><span class="mono">•••••••-••.••••.•.••.••••</span><div class="sub">Agravo de instrumento</div></td>
+            <td class="trib">TJSP<div class="sub">2ª Câmara</div></td>
+            <td>Intimação</td>
+            <td class="prazo-dias">15 dias</td>
+            <td style="text-align:right"><button type="button" class="btn-ok">Cumprido</button></td>
+          </tr>
+          <tr>
+            <td><span class="badge b-hoje">Vence hoje</span></td>
+            <td class="venc"><strong>01/12/2026</strong><div class="sub">Publ. 17/11/2026</div></td>
+            <td class="proc"><span class="mono">•••••••-••.••••.•.••.••••</span><div class="sub">Manifestação</div></td>
+            <td class="trib">TJSP<div class="sub">1ª Vara Cível</div></td>
+            <td>Intimação</td>
+            <td class="prazo-dias">5 dias</td>
+            <td style="text-align:right"><button type="button" class="btn-ok">Cumprido</button></td>
+          </tr>
+          <tr>
+            <td><span class="badge b-urgente">Amanhã</span></td>
+            <td class="venc"><strong>02/12/2026</strong><div class="sub">Publ. 18/11/2026</div></td>
+            <td class="proc"><span class="mono">•••••••-••.••••.•.••.••••</span><div class="sub">Contrarrazões</div></td>
+            <td class="trib">TRF3<div class="sub">1ª Turma</div></td>
+            <td>Intimação</td>
+            <td class="prazo-dias">15 dias</td>
+            <td style="text-align:right"><button type="button" class="btn-ok">Cumprido</button></td>
+          </tr>
+          <tr>
+            <td><span class="badge b-urgente">Em 3 dias</span></td>
+            <td class="venc"><strong>04/12/2026</strong><div class="sub">Publ. 20/11/2026</div></td>
+            <td class="proc"><span class="mono">•••••••-••.••••.•.••.••••</span><div class="sub">Emenda à inicial</div></td>
+            <td class="trib">TRF4<div class="sub">2ª Vara</div></td>
+            <td>Intimação</td>
+            <td class="prazo-dias">15 dias</td>
+            <td style="text-align:right"><button type="button" class="btn-ok">Cumprido</button></td>
+          </tr>
+          <tr class="conferir">
+            <td><span class="badge b-proximo">Em 5 dias</span></td>
+            <td class="venc"><strong>06/12/2026</strong><div class="sub">Publ. 21/11/2026</div></td>
+            <td class="proc"><span class="mono">•••••••-••.••••.•.••.••••</span><div class="sub">Prazo padrão da organização</div></td>
+            <td class="trib">STJ<div class="sub">3ª Seção</div></td>
+            <td>Comunicação</td>
+            <td class="prazo-dias">15 dias<div class="conf">conferir</div></td>
+            <td style="text-align:right"><button type="button" class="btn-ok">Cumprido</button></td>
+          </tr>
+          <tr>
+            <td><span class="badge b-futuro">Em 12 dias</span></td>
+            <td class="venc"><strong>13/12/2026</strong><div class="sub">Publ. 24/11/2026</div></td>
+            <td class="proc"><span class="mono">•••••••-••.••••.•.••.••••</span><div class="sub">Recurso de apelação</div></td>
+            <td class="trib">TJMG<div class="sub">12ª Câmara</div></td>
+            <td>Intimação</td>
+            <td class="prazo-dias">15 dias</td>
+            <td style="text-align:right"><button type="button" class="btn-ok">Cumprido</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <p class="nota">Captura de demonstração da tela /prazos. Processos, e-mails e nomes ocultos. Rótulos iguais aos do aplicativo.</p>
+  </main>
+</div>
+</body>
+</html>

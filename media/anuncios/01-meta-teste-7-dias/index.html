@@ -1,0 +1,176 @@
+<!doctype html>
+<html
+  lang="pt-BR"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"paper","type":"color","label":"Papel","default":"#F8F5EF"},
+    {"id":"ink","type":"color","label":"Texto","default":"#191F2E"},
+    {"id":"navy","type":"color","label":"Azul-marinho","default":"#14213D"},
+    {"id":"wine","type":"color","label":"Vinho","default":"#8B1E2D"},
+    {"id":"gold","type":"color","label":"Dourado","default":"#C9A227"},
+    {"id":"brandName","type":"string","label":"Marca","default":"Despert"},
+    {"id":"signature","type":"string","label":"Assinatura","default":"MONITOR DE PRAZOS · DJEN"},
+    {"id":"trialLine","type":"string","label":"Condição de teste","default":"Sem cartão para começar"},
+    {"id":"cta","type":"string","label":"Chamada","default":"Clique em Saiba mais"},
+    {"id":"disclaimer","type":"string","label":"Ressalva legal","default":"O Despert auxilia no acompanhamento; a conferência dos autos e do prazo continua com o advogado."},
+    {"id":"logoSrc","type":"string","label":"Selo Despert","default":"assets/brand/logo-despert.png"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Cormorant Garamond";
+        src: url("assets/fonts/CormorantGaramond-VF.ttf") format("truetype");
+        font-style: normal;
+        font-weight: 300 700;
+      }
+      @font-face {
+        font-family: "Source Serif 4";
+        src: url("assets/fonts/SourceSerif4-VF.ttf") format("truetype");
+        font-style: normal;
+        font-weight: 200 900;
+      }
+      :root {
+        --paper: #f8f5ef;
+        --ink: #191f2e;
+        --navy: #14213d;
+        --wine: #8b1e2d;
+        --gold: #c9a227;
+        --gold-ink: #735a0c;
+        --muted: #6b6157;
+        --line: #e6dfd3;
+        --font-display: "Cormorant Garamond", Georgia, serif;
+        --font-copy: "Source Serif 4", Georgia, serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--font-copy);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="43.5"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="hook"
+        data-composition-id="hook"
+        data-composition-src="compositions/hook.html"
+        data-start="0"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-hold
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="monitor"
+        data-composition-id="monitor"
+        data-composition-src="compositions/monitor.html"
+        data-start="7"
+        data-duration="8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="review"
+        data-composition-id="review"
+        data-composition-src="compositions/review.html"
+        data-start="15"
+        data-duration="4.5"
+        data-track-index="2"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="overview"
+        data-composition-id="overview"
+        data-composition-src="compositions/overview.html"
+        data-start="19.5"
+        data-duration="10"
+        data-track-index="3"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="trial"
+        data-composition-id="trial"
+        data-composition-src="compositions/trial.html"
+        data-start="29.5"
+        data-duration="6"
+        data-track-index="4"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="endcard"
+        data-composition-id="endcard"
+        data-composition-src="compositions/endcard.html"
+        data-start="35.5"
+        data-duration="8"
+        data-track-index="5"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="captions"
+        data-composition-id="captions"
+        data-composition-src="compositions/captions.html"
+        data-start="0"
+        data-duration="43.5"
+        data-track-index="6"
+        data-track-kind="captions"
+        data-layout-allow-overlap
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <audio
+        id="voiceover"
+        class="clip"
+        src="assets/voice/narration.mp3"
+        data-start="0"
+        data-track-index="7"
+        data-volume="1"
+      ></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
