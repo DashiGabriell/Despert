@@ -1,10 +1,15 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import EscolhaCookies from '../components/EscolhaCookies'
 import LinksLegais from '../components/LinksLegais'
 import { documentoLegal, formatarDataDocumento } from '../domain/legal'
+import { useConsentimento } from '../lib/consentimento'
+
+const SITUACAO = { aceito: 'aceitos', recusado: 'recusados', nenhuma: 'sem escolha, desativados' }
 
 export default function DocumentoLegal() {
   const caminho = useLocation().pathname.replace(/^\//, '')
   const doc = documentoLegal(caminho)
+  const consentimento = useConsentimento()
   if (!doc) return <Navigate to="/" replace />
 
   return (
@@ -39,6 +44,15 @@ export default function DocumentoLegal() {
             </section>
           ))}
         </div>
+
+        {doc.id === 'privacidade' && (
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-ink">
+              Cookies de anúncios neste navegador: <strong>{SITUACAO[consentimento ?? 'nenhuma']}</strong>.
+            </p>
+            <EscolhaCookies />
+          </div>
+        )}
 
         <p className="mt-12 text-sm text-muted">
           <Link to="/" className="font-semibold text-primary hover:underline">

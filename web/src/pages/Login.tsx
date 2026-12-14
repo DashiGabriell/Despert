@@ -5,7 +5,10 @@ import AceiteLegal from '../components/AceiteLegal'
 import BotaoInstalarApp from '../components/InstalarApp'
 import { alertaAviso, alertaErro, alertaOk, botaoPrimario, campo, rotulo } from '../components/ui'
 import { rotaInicial } from '../domain/acesso'
+import { contaNova } from '../domain/rastreamento'
+import { lerAtribuicao } from '../lib/atribuicao'
 import { useAuth } from '../lib/auth-context'
+import { registrarCadastro } from '../lib/metaPixel'
 import { ausenciaConfiguracao, supabase } from '../lib/supabase'
 
 type Modo = 'entrar' | 'criar'
@@ -54,8 +57,9 @@ export default function Login() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: senha,
-        options: { emailRedirectTo: window.location.origin },
+        options: { emailRedirectTo: window.location.origin, data: { atribuicao: lerAtribuicao() } },
       })
+      if (!error && contaNova(data.user)) registrarCadastro()
       if (error) {
         setErro(
           error.code === 'weak_password'

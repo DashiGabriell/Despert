@@ -80,7 +80,7 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
   privacidade: {
     id: 'privacidade',
     titulo: 'Política de privacidade',
-    atualizadoEm: '2026-11-16',
+    atualizadoEm: '2026-12-14',
     secoes: [
       {
         titulo: '1. Quem controla os dados',
@@ -95,6 +95,7 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
           'Uso do produto: nome da organização, OABs e UFs monitoradas, números de processo, prazos derivados do DJEN (incluindo teor da publicação quando disponível), feriados locais, preferências de alerta e registros de execução do robô.',
           'Pagamento: o Despert não armazena dados de cartão. A cobrança ocorre no provedor de pagamento (Asaas); recebemos confirmação de pagamento e referências necessárias para liberar o plano.',
           'Registros técnicos: logs de acesso e auditoria de ações relevantes, para segurança e suporte.',
+          'Anúncios: nas páginas públicas (início, entrada e cadastro, Termos e esta Política) usamos, somente se você aceitar no aviso de cookies, o Pixel da Meta, que grava cookies e informa à Meta a visita e a criação de uma conta, com dados técnicos como endereço IP, navegador e endereço da página. Guardamos com a conta a campanha pela qual você chegou. Não enviamos à Meta OAB, números de processo nem prazos.',
         ],
       },
       {
@@ -103,13 +104,15 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
           'Prestar o serviço (captura de publicações, cálculo de vencimento, agenda, e-mails de resumo e gestão da equipe).',
           'Cobrar e gerir o plano contratado, incluindo avisos de vencimento do acesso.',
           'Cumprir obrigações legais e defender direitos em eventual disputa.',
-          'Melhorar estabilidade e segurança do sistema, sem vender seus dados a terceiros para marketing.',
+          'Melhorar estabilidade e segurança do sistema.',
+          'Medir o resultado dos nossos anúncios e decidir a quem mostrá-los. Não vendemos seus dados.',
         ],
       },
       {
         titulo: '4. Bases legais (LGPD)',
         paragrafos: [
           'Execução de contrato e procedimentos preliminares (cadastro, teste e prestação do serviço).',
+          'Consentimento, para os cookies de anúncios. Você pode retirá-lo a qualquer momento.',
           'Legítimo interesse, quando cabível, para segurança, prevenção a fraude e melhoria operacional, sem prejudicar direitos do titular.',
           'Cumprimento de obrigação legal ou regulatória, quando aplicável.',
         ],
@@ -118,6 +121,7 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
         titulo: '5. Compartilhamento',
         paragrafos: [
           'Usamos prestadores essenciais: hospedagem da aplicação, banco de dados e autenticação (Supabase), envio de e-mail, orquestração do robô (n8n) e pagamento (Asaas). Eles tratam dados só na medida necessária ao contrato.',
+          'A Meta (Facebook e Instagram) recebe os dados de navegação descritos na seção 2 e os trata também segundo a política dela. Você pode mudar sua escolha no fim desta página, bloquear esses cookies no navegador ou ajustar as preferências de anúncios na sua conta da Meta.',
           'O DJEN é consultado para obter publicações públicas; não enviamos ao DJEN dados da sua conta além do necessário à consulta (por exemplo, OAB ou número de processo monitorado).',
         ],
       },
