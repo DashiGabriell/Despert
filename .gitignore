@@ -55,3 +55,6 @@ media/**/.hyperframes/
 media/**/.thumbnails/
 media/**/.waveform-cache/
 media/**/debug.log
+
+# CLI do Supabase (projeto vinculado, versão da CLI)
+supabase/.temp/
