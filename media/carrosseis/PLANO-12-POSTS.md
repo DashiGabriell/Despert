@@ -8,8 +8,8 @@ Fontes dos fatos: `GLOSSARY.md`, `docs/produto.md` (vence o `PRODUCT.md` em cobr
 
 | # | Peça | Categoria | Formato | Objetivo | Status | Data sugerida |
 |---|---|---|---|---|---|---|
-| 1 | Carrossel 01: Como contar prazo em dias úteis sem errar | Educativo | Carrossel, 8 slides | Salvar | **Pronto** (ajuste de redação, ver Pendências) | qua 02/12 |
-| 2 | Carrossel 03: Como o recesso entra na conta do prazo | Educativo, sazonal | Carrossel, 9 slides | Salvar | **Pronto** (revisão jurídica final) | sex 04/12 |
+| 1 | Carrossel 01: Como contar prazo em dias úteis sem errar | Educativo | Carrossel, 8 slides | Salvar | **Publicado** | qua 02/12 |
+| 2 | Carrossel 03: Como o recesso entra na conta do prazo | Educativo, sazonal | Carrossel, 9 slides | Salvar | **Publicado** | sex 04/12 |
 | 3 | Carrossel 02: Mito x fato, "o prazo começa no dia da publicação" | Educativo | Carrossel, 6 slides | Enviar | A fazer, sem print | seg 07/12 |
 | 4 | Carrossel 04: "Para conferir", quando o texto não dá segurança | Produto (diferencial) | Carrossel, 6 slides | Enviar | A fazer, sem print | qua 09/12 |
 | 5 | Dor 1: o prazo corre mesmo que você não tenha aberto o Diário | Dor | Post único, 4:5 | Enviar | A fazer, sem print, revisão jurídica | sex 11/12 |
@@ -174,7 +174,7 @@ Stories em 9:16 saem do mesmo pipeline (`postagem-despert`, formato `f-9x16`).
 3. **Método dos Reels:** escolher entre animar o HTML (`hyperframes`) e gravar a tela. O pipeline atual só gera imagem.
 4. **Revisão jurídica:** pontos 1 (datas), 3 (carrossel 02) e 5 (post de dor 1), além da leitura final de um advogado nos materiais prontos.
 5. **@ do perfil e link na bio:** não definidos. Nenhuma peça cita @ ou link.
-6. **Forma de cobrança:** o `PRODUCT.md` diz Pix ou boleto, sem checkout; o `docs/produto.md` e o ADR-0010 dizem Checkout do Asaas, com Pix ou cartão, e o `docs/produto.md` declara que o ADR-0010 vale em divergência. `brand.md` e a skill do carrossel ainda dizem que a forma está em aberto; já podem ser atualizados. Preço só depois do seu "ok" final.
+6. **Forma de cobrança:** resolvido. Pix ou cartão, pelo Checkout do Asaas (ADR-0010). Preço só depois do seu "ok" final.
 7. **Perfil:** bio, nome de exibição e foto ainda não foram redigidos. A foto pode ser o selo (`logo-despert-256.png`).
 
 ## Ordem de produção sugerida

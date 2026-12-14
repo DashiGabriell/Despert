@@ -12,7 +12,7 @@ Advogados brasileiros que respondem por prazos processuais. O público prioritá
 
 ## Product Purpose
 
-O Despert existe para o advogado não perder prazo. Um robô lê o DJEN todo dia útil, identifica as publicações das OABs e processos monitorados, calcula o vencimento em dias úteis (feriados nacionais, feriados locais cadastrados e recesso forense) e grava o prazo. A aplicação mostra o que está em risco por urgência, uma agenda mensal com cada vencimento no seu dia, e manda um resumo diário por e-mail. Sucesso é o advogado confiar na lista do Despert em vez de conferir o Diário à mão.
+O Despert existe para o advogado não perder prazo. Um robô lê o DJEN todo dia útil, identifica as publicações das OABs e processos monitorados, calcula o vencimento em dias úteis (feriados nacionais, feriados locais cadastrados por tribunal e recesso forense; em dias corridos no processo penal e na infância e juventude, sempre para conferir) e grava o prazo. A aplicação mostra o que está em risco por urgência, uma agenda mensal com cada vencimento no seu dia, e manda um resumo diário por e-mail. Sucesso é o advogado confiar na lista do Despert em vez de conferir o Diário à mão.
 
 ## Positioning
 
@@ -29,7 +29,7 @@ Os serviços de alerta avisam que saiu uma publicação; os sistemas de gestão 
 ## Capabilities and Constraints
 
 - Planos e preços mensais (ADR-0009), sem plano anual: Solo R$ 79,90 (1 usuário, 1 OAB, 10 processos avulsos); Escritório R$ 397,90 (2 a 10 usuários, papéis, auditoria e exportação); Corporativo R$ 849,90 (11 a 20 usuários). Acima de 20 usuários, negociado caso a caso. Limites completos no ADR-0008.
-- Cobrança ainda manual (Pix ou boleto fora do app); não há checkout. O caminho de ação é criar conta e começar o teste.
+- Contratação mensal pelo Administrador em `/checkout`, paga no Checkout do Asaas (Pix ou cartão), ADR-0010; o dev ainda registra pagamento manual no painel. O caminho de ação na landing é criar conta e começar o teste.
 - A landing page mora na própria web app, na rota `/`: visitante sem sessão vê a landing; quem já está logado vai direto para a aplicação.
 - Vocabulário do produto em `GLOSSARY.md` (prazo, vencimento, dia útil, publicação, monitoramento, resumo diário). Evitar "deadline", "trial", "tenant".
 - Stack existente: Vite, React, TypeScript, Tailwind CSS v4.

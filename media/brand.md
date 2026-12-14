@@ -9,7 +9,7 @@ Regras visuais completas (posts, carrosséis e stories): `ESTILO.md`.
 - Nome: **Despert**
 - Assinatura: **Monitor de prazos · DJEN**
 - Rodapé usado nas postagens: "O Diário publica. O Despert conta o prazo."
-- Handle: ainda não definido. Não usar @ até confirmar.
+- Handle: **@despert.adv** (Instagram).
 
 ## Público
 
@@ -57,7 +57,7 @@ Cena de escritório (mesa, cadeira, notebook, estante, skyline) em vinho, marinh
 ## Dados que não podem ser inventados
 
 - Depoimentos, logos de clientes, número de usuários, métricas de uso.
-- Preços: confirmar antes de publicar. A postagem 09 das postagens existentes diz "Pix ou cartão"; o `PRODUCT.md` diz que a cobrança é manual, por Pix ou boleto, sem checkout.
+- Preços: os do `docs/produto.md` (ADR-0009). Cobrança: Pix ou cartão, pelo Checkout do Asaas (ADR-0010). Confirmar valores antes de publicar.
 - Planos vigentes: Solo R$ 79,90; Escritório R$ 397,90; Corporativo R$ 849,90 (ADR-0009). Teste grátis de 7 dias no plano Solo.
 
 ## Referências visuais

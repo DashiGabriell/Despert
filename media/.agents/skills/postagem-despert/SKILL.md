@@ -79,9 +79,9 @@ Componentes completos e variantes: lista em `carrossel-despert/SKILL.md` (mesmo 
 - **Uma ideia por imagem.** Título de até 8 palavras; corpo de até 25. Se precisa de mais, é um carrossel.
 - **Nada inventado:** sem depoimento, cliente, número de usuários ou métrica. Exemplos com datas ou números levam o rótulo "exemplo ilustrativo" dentro da cartela.
 - **Prints:** só reais ou claramente rotulados como exemplo. Componentes do app reproduzidos em HTML são registrados em `legenda.md`.
-- **Preços:** só os de `PRODUCT.md` e só depois de o usuário confirmar a forma de cobrança.
+- **Preços:** só os de `docs/produto.md` (ADR-0009). Cobrança: Pix ou cartão, pelo Checkout do Asaas (ADR-0010). Confirmar valores com o usuário antes de publicar.
 - **Texto:** pt-BR, tom direto e sóbrio, sem emojis nas imagens. Vocabulário do `GLOSSARY.md`; evitar "deadline", "trial", "tenant", "sem andamento", "dia útil bancário".
-- **Link e @:** sem link nem handle até o usuário informar. Não escrever "link na bio" sem confirmação.
+- **Link e @:** perfil @despert.adv. Link na bio ainda não definido: não escrever "link na bio" sem confirmação.
 - **Sem promessa de resultado:** o Despert mostra o mecanismo; não garante que prazo nenhum será perdido.
 - **Postagem nunca automática.** Entregar JPG, legenda e alt text; o usuário publica pelo app.
 

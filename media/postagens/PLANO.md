@@ -4,8 +4,8 @@ Fluxo e regras: `.agents/skills/postagem-despert/SKILL.md`. Estilo: `ESTILO.md`.
 
 | # | Tema | Tipo | Formato | Status |
 |---|---|---|---|---|
-| 01 | Publicação não é o início do prazo | Dica de prazo | 4:5 | Pronto (`01-inicio-do-prazo/`) |
-| 02 | Suspender não é zerar | Data de época (recesso) | 1:1 | Pronto (`02-suspender-nao-e-zerar/`), publicar antes de 20/12 |
+| 01 | Publicação não é o início do prazo | Dica de prazo | 4:5 | **Publicado** (`01-inicio-do-prazo/`) |
+| 02 | Suspender não é zerar | Data de época (recesso) | 1:1 | **Publicado** (`02-suspender-nao-e-zerar/`) |
 
 ## Ideias (a aprovar)
 
@@ -18,4 +18,4 @@ Fluxo e regras: `.agents/skills/postagem-despert/SKILL.md`. Estilo: `ESTILO.md`.
 ## Decisões e pendências
 
 - Mesmas decisões de `carrosseis/PLANO.md` (estilo, regra de início, revisão jurídica, publicação manual).
-- Sem preço até confirmar a forma de cobrança. Sem @ nem link até o usuário definir.
+- Cobrança: Pix ou cartão, pelo checkout (ver `PRODUCT.md`). Perfil: @despert.adv. Link na bio a definir.

@@ -84,10 +84,10 @@ Precisa de um componente novo? Adicione-o a `_base/estilo.css` (vale para todos 
 
 - **Nada inventado:** sem depoimento, cliente, logo de cliente, número de usuários ou métrica de uso. Exemplos com datas ou números levam o rótulo "exemplo ilustrativo" dentro da cartela.
 - **Prints:** só reais ou claramente rotulados como exemplo. Se for reproduzir um componente do app em HTML (como o selo "Para conferir"), registrar isso nas observações de `legenda.md`.
-- **Preços:** só os de `PRODUCT.md` (ADR-0009) e só depois de o usuário confirmar a forma de cobrança. O `PRODUCT.md` diz cobrança manual (Pix ou boleto, sem checkout); a postagem 09 antiga diz "Pix ou cartão". Não repetir essa frase sem confirmação.
+- **Preços:** só os de `docs/produto.md` (ADR-0009). Cobrança: Pix ou cartão, pelo Checkout do Asaas (ADR-0010). Confirmar valores com o usuário antes de publicar.
 - **Vocabulário:** o do `GLOSSARY.md`. Evitar "deadline", "trial", "tenant", "sem andamento", "dia útil bancário".
 - **Texto:** pt-BR, tom direto e sóbrio, sem emojis nos slides (emoji só na legenda, se o usuário pedir).
-- **Link e @:** sem link nem handle até o usuário informar. Não escrever "link na bio" sem confirmação.
+- **Link e @:** perfil @despert.adv. Link na bio ainda não definido: não escrever "link na bio" sem confirmação.
 - **Sem promessa de resultado:** o Despert mostra o mecanismo; não garante que prazo nenhum será perdido. Para conferir sempre vale.
 - **Fonte dos fatos jurídicos:** `GLOSSARY.md`. Citar artigo de lei só se o glossário já citar (hoje: CPC art. 220 no recesso).
 
