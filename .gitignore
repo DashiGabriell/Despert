@@ -55,6 +55,11 @@ media/**/.hyperframes/
 media/**/.thumbnails/
 media/**/.waveform-cache/
 media/**/debug.log
+# Exceção: áudio licenciado não se regera e precisa andar junto da licença
+!media/_audio/sfx/licenciados/**/*.wav
+!media/_audio/sfx/licenciados/**/*.mp3
+!media/_audio/trilhas/**/*.wav
+!media/_audio/trilhas/**/*.mp3
 
 # CLI do Supabase (projeto vinculado, versão da CLI)
 supabase/.temp/
