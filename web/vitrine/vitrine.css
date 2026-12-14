@@ -1,0 +1,4 @@
+/* A raiz do Vite na vitrine é vitrine/, então o Tailwind precisa varrer src/ explicitamente. */
+@import '../src/index.css';
+@source '../src';
+@source '.';
