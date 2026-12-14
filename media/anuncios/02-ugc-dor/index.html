@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Cormorant Garamond";src:url("assets/fonts/CormorantGaramond-VF.ttf");font-weight:300 700}
+@font-face{font-family:"Source Serif 4";src:url("assets/fonts/SourceSerif4-VF.ttf");font-weight:200 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f8f5ef}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;color:#191f2e;font-family:"Source Serif 4",serif}
+.cena{position:absolute;inset:0;overflow:hidden;background:#f8f5ef;box-shadow:0 -18px 50px rgba(20,33,61,.16)}
+.marca{position:absolute;left:120px;top:230px;display:flex;gap:20px;align-items:center}
+.marca img{width:78px;height:78px}
+.marca b{display:block;font:700 44px/1 "Cormorant Garamond",serif;color:#14213d}
+.marca span{display:block;margin-top:6px;font-size:20px;font-weight:700;letter-spacing:.14em;color:#6b6157}
+.cabeca{position:absolute;left:120px;top:344px;width:840px}
+.kicker{font-size:28px;font-weight:700;letter-spacing:.16em;color:#735a0c}
+h1{margin-top:14px;font:700 88px/.98 "Cormorant Garamond",serif;color:#14213d;text-wrap:balance}
+h1 em{font-style:normal;color:#8b1e2d}
+.apoio{margin-top:20px;font-size:36px;line-height:1.35;color:#6b6157;text-wrap:balance}
+.hook h1{font-size:98px}
+.escritorio{position:absolute;left:0;bottom:0;width:1080px;height:760px}
+.escritorio img{width:100%;height:100%;object-fit:cover;object-position:center bottom;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%)}
+#ugc{position:absolute;inset:0;width:1080px;height:1920px;object-fit:cover}
+#destaque{position:absolute;left:237px;top:1040px;width:420px;height:118px;border:6px solid #c9a227;border-radius:18px;
+  background:rgba(201,162,39,.12)}
+.legenda{position:absolute;left:100px;top:1360px;width:880px;text-align:center;font-size:52px;font-weight:700;color:#14213d;opacity:0}
+.legenda span{display:inline-block}
+.crop{position:absolute;overflow:hidden}
+.crop img{position:absolute;display:block}
+.card{border:2px solid #e6dfd3;border-radius:22px;background:#fff;box-shadow:0 18px 40px rgba(20,33,61,.14)}
+.solto{filter:drop-shadow(0 18px 30px rgba(20,33,61,.16));border-radius:36px}
+.exemplo{position:absolute;right:120px;top:246px;padding:10px 22px;border-radius:99px;background:#fbf0dc;color:#735a0c;
+  font-size:28px;font-weight:700}
+#final{background:#14213d;color:#fffdfa;text-align:center}
+#final>*{position:absolute;left:96px;width:888px}
+#final #selo-final{left:400px;top:300px;width:280px;height:280px}
+#nome{top:610px;font:700 156px/1 "Cormorant Garamond",serif}
+#assinatura{top:790px;font-size:30px;font-weight:700;letter-spacing:.18em;color:#c9a227}
+#lema{top:900px;font:700 64px/1.1 "Cormorant Garamond",serif}
+#final #teste{left:150px;width:780px;top:1130px;padding:30px 0;border:3px solid #c9a227;border-radius:99px;font-size:38px;font-weight:700}
+#arroba{top:1290px;font-size:36px;color:#c9a227}
+#ressalva{top:1390px;padding:0 60px;font-size:28px;line-height:1.45;color:#cfd4e0}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="27.7" data-width="1080" data-height="1920">
+<video id="ugc" class="clip" src="assets/video/base.mp4" muted playsinline data-start="0" data-duration="24.5" data-track-index="0"></video>
+<audio id="voz" class="clip" src="assets/video/base.mp4" data-start="0" data-duration="24.5" data-track-index="9" data-volume="0.71"></audio>
+<section id="lista" class="clip cena" data-layout-allow-occlusion data-start="7.75" data-duration="4.00" data-track-index="1" style="z-index:2"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="exemplo">Dados de exemplo</div><div class="cabeca"><div class="kicker">CAPTURA NO DIÁRIO</div><h1>O Despert lê o DJEN <em>em dia útil.</em></h1></div><div class="crop card ind" style="left:170px;top:620px;width:361px;height:204px"><img src="assets/telas/prazos-mobile.png" alt="" style="width:819px;left:-34px;top:-458px"></div><div class="crop card ind" style="left:548px;top:620px;width:361px;height:204px"><img src="assets/telas/prazos-mobile.png" alt="" style="width:819px;left:-424px;top:-458px"></div><div class="crop card ind" style="left:170px;top:844px;width:361px;height:204px"><img src="assets/telas/prazos-mobile.png" alt="" style="width:819px;left:-34px;top:-694px"></div><div class="crop card ind" style="left:548px;top:844px;width:361px;height:204px"><img src="assets/telas/prazos-mobile.png" alt="" style="width:819px;left:-424px;top:-694px"></div><div class="crop card ind" style="left:359px;top:1068px;width:361px;height:204px"><img src="assets/telas/prazos-mobile.png" alt="" style="width:819px;left:-34px;top:-929px"></div><p class="legenda" data-de="7.8" data-ate="9.8"><span id="lista-l0-0">O</span> <span id="lista-l0-1">Despert</span> <span id="lista-l0-2">lê</span> <span id="lista-l0-3">o</span></p><p class="legenda" data-de="9.8" data-ate=""><span id="lista-l1-0">Diário</span> <span id="lista-l1-1">todo</span> <span id="lista-l1-2">dia</span> <span id="lista-l1-3">útil,</span></p></section>
+<section id="contagem" class="clip cena" data-layout-allow-occlusion data-start="11.5" data-duration="5.65" data-track-index="2" style="z-index:3"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="exemplo">Dados de exemplo</div><div class="cabeca"><div class="kicker">CONTAGEM</div><h1>O vencimento vem em <em>dias úteis.</em></h1></div><div id="datas" class="crop card" style="left:225px;top:590px;width:630px;height:727px"><img src="assets/telas/prazo-detalhe-mobile.png" alt="" style="width:1228px;left:-38px;top:-1218px"></div><div id="destaque"></div><p class="legenda" data-de="11.6" data-ate="13.2"><span id="contagem-l0-0">calcula</span> <span id="contagem-l0-1">o</span> <span id="contagem-l0-2">vencimento</span> <span id="contagem-l0-3">já</span></p><p class="legenda" data-de="13.2" data-ate="15.2"><span id="contagem-l1-0">descontando</span> <span id="contagem-l1-1">fim</span> <span id="contagem-l1-2">de</span> <span id="contagem-l1-3">semana,</span></p><p class="legenda" data-de="15.2" data-ate=""><span id="contagem-l2-0">feriado</span> <span id="contagem-l2-1">e</span> <span id="contagem-l2-2">recesso...</span></p></section>
+<section id="email" class="clip cena" data-layout-allow-occlusion data-start="16.9" data-duration="2.95" data-track-index="1" style="z-index:4"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="exemplo">Dados de exemplo</div><div class="cabeca"><div class="kicker">RESUMO DIÁRIO</div><h1>Às 7h, direto no seu <em>e-mail.</em></h1></div><div id="mail" class="crop card" style="left:128px;top:590px;width:823px;height:733px"><img src="assets/telas/email-mobile.png" alt="" style="width:866px;left:0px;top:-570px"></div><p class="legenda" data-de="17.0" data-ate="17.8"><span id="email-l0-0">e</span> <span id="email-l0-1">às</span> <span id="email-l0-2">sete</span> <span id="email-l0-3">da</span></p><p class="legenda" data-de="17.8" data-ate="19.0"><span id="email-l1-0">manhã</span> <span id="email-l1-1">a</span> <span id="email-l1-2">lista</span> <span id="email-l1-3">chega</span></p><p class="legenda" data-de="19.0" data-ate=""><span id="email-l2-0">no</span> <span id="email-l2-1">seu</span> <span id="email-l2-2">e-mail.</span></p></section>
+<section id="final" class="clip cena" data-layout-allow-occlusion data-start="24.3" data-duration="3.40" data-track-index="2" style="z-index:5"><img id="selo-final" src="assets/brand/logo-despert-256.png" alt="">
+<div id="nome">Despert</div><div id="assinatura">MONITOR DE PRAZOS · DJEN</div>
+<div id="lema">O Diário publica.<br>O Despert conta o prazo.</div>
+<div id="teste">Teste grátis de 7 dias, sem cartão</div>
+<div id="arroba">Toque em Saiba mais</div>
+<div id="ressalva">Vencimentos estimados. A conferência no processo continua com o advogado.</div></section>
+<audio id="sfx0" class="clip" src="assets/sfx/papel-deslizar-01.wav" data-start="7.7" data-duration="0.8" data-track-index="10" data-volume="0.3"></audio>
+<audio id="sfx1" class="clip" src="assets/sfx/papel-virar-01.wav" data-start="11.45" data-duration="0.6" data-track-index="11" data-volume="0.3"></audio>
+<audio id="sfx2" class="clip" src="assets/sfx/papel-virar-02.wav" data-start="16.85" data-duration="0.6" data-track-index="12" data-volume="0.3"></audio>
+<audio id="sfx3" class="clip" src="assets/sfx/whoosh-suave-01.wav" data-start="19.45" data-duration="0.65" data-track-index="13" data-volume="0.3"></audio>
+<audio id="sfx4" class="clip" src="assets/sfx/carimbo-cera-01.wav" data-start="24.65" data-duration="0.8" data-track-index="14" data-volume="0.3"></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+const de = (alvo, origem, t, d = 0.5, ease = "power3.out", extra = {}) =>
+  tl.fromTo(alvo, origem, { x: 0, y: 0, opacity: 1, scale: 1, duration: d, ease, ...extra }, t);
+
+const entra = (id, t) => tl.fromTo("#" + id, { y: 1920 }, { y: 0, duration: 0.3, ease: "power4.out" }, t);
+entra("lista", 7.75); entra("contagem", 11.5); entra("email", 16.9); entra("final", 24.3);
+tl.to("#email", { y: 1920, duration: 0.3, ease: "power3.in" }, 19.55);
+
+tl.fromTo("#lista .ind", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "back.out(1.4)", stagger: 0.14 }, 8.1);
+de("#datas", { y: 70, opacity: 0 }, 11.65, 0.45, "power4.out");
+de("#destaque", { opacity: 0, scale: 1.18 }, 12.4, 0.35);
+de("#mail", { x: 700 }, 17.05, 0.45, "power4.out");
+
+for (const p of document.querySelectorAll(".legenda")) {
+  tl.set(p, { opacity: 1 }, Number(p.dataset.de));
+  if (p.dataset.ate) tl.set(p, { opacity: 0 }, Number(p.dataset.ate));
+}
+for (const [id, t] of [['lista-l0-0', 7.8], ['lista-l0-1', 8.8], ['lista-l0-2', 9.4], ['lista-l0-3', 9.7], ['lista-l1-0', 9.8], ['lista-l1-1', 10.2], ['lista-l1-2', 10.6], ['lista-l1-3', 11.0], ['contagem-l0-0', 11.6], ['contagem-l0-1', 12.2], ['contagem-l0-2', 12.4], ['contagem-l0-3', 13.0], ['contagem-l1-0', 13.2], ['contagem-l1-1', 14.0], ['contagem-l1-2', 14.2], ['contagem-l1-3', 14.4], ['contagem-l2-0', 15.2], ['contagem-l2-1', 15.8], ['contagem-l2-2', 16.0], ['email-l0-0', 17.0], ['email-l0-1', 17.2], ['email-l0-2', 17.4], ['email-l0-3', 17.6], ['email-l1-0', 17.8], ['email-l1-1', 18.2], ['email-l1-2', 18.4], ['email-l1-3', 18.6], ['email-l2-0', 19.0], ['email-l2-1', 19.2], ['email-l2-2', 19.4]]) {
+  tl.set("#" + id, { color: "#8b1e2d" }, t);
+  const prox = [['lista-l0-0', 7.8], ['lista-l0-1', 8.8], ['lista-l0-2', 9.4], ['lista-l0-3', 9.7], ['lista-l1-0', 9.8], ['lista-l1-1', 10.2], ['lista-l1-2', 10.6], ['lista-l1-3', 11.0], ['contagem-l0-0', 11.6], ['contagem-l0-1', 12.2], ['contagem-l0-2', 12.4], ['contagem-l0-3', 13.0], ['contagem-l1-0', 13.2], ['contagem-l1-1', 14.0], ['contagem-l1-2', 14.2], ['contagem-l1-3', 14.4], ['contagem-l2-0', 15.2], ['contagem-l2-1', 15.8], ['contagem-l2-2', 16.0], ['email-l0-0', 17.0], ['email-l0-1', 17.2], ['email-l0-2', 17.4], ['email-l0-3', 17.6], ['email-l1-0', 17.8], ['email-l1-1', 18.2], ['email-l1-2', 18.4], ['email-l1-3', 18.6], ['email-l2-0', 19.0], ['email-l2-1', 19.2], ['email-l2-2', 19.4]].find(([outro, u]) => u > t);
+  if (prox && prox[0].split("-")[0] === id.split("-")[0]) tl.set("#" + id, { color: "#14213d" }, prox[1]);
+}
+
+de("#selo-final", { opacity: 0, scale: 1.7 }, 24.6, 0.3, "power4.in");
+["#nome", "#assinatura", "#lema", "#teste", "#arroba", "#ressalva"].forEach((alvo, i) =>
+  de(alvo, { y: 30, opacity: 0 }, 24.85 + i * 0.07, 0.35));
+
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

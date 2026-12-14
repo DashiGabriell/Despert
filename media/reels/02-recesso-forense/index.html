@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Cormorant Garamond";src:url("assets/fonts/CormorantGaramond-VF.ttf");font-weight:300 700}
+@font-face{font-family:"Source Serif 4";src:url("assets/fonts/SourceSerif4-VF.ttf");font-weight:200 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f8f5ef}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;color:#191f2e;font-family:"Source Serif 4",serif}
+.cena{position:absolute;inset:0;overflow:hidden;background:#f8f5ef;box-shadow:0 -18px 50px rgba(20,33,61,.16)}
+.marca{position:absolute;left:120px;top:230px;display:flex;gap:20px;align-items:center}
+.marca img{width:78px;height:78px}
+.marca b{display:block;font:700 44px/1 "Cormorant Garamond",serif;color:#14213d}
+.marca span{display:block;margin-top:6px;font-size:20px;font-weight:700;letter-spacing:.14em;color:#6b6157}
+.cabeca{position:absolute;left:120px;top:344px;width:840px}
+.kicker{font-size:28px;font-weight:700;letter-spacing:.16em;color:#735a0c}
+h1{margin-top:14px;font:700 88px/.98 "Cormorant Garamond",serif;color:#14213d;text-wrap:balance}
+h1 em{font-style:normal;color:#8b1e2d}
+.apoio{margin-top:20px;font-size:36px;line-height:1.35;color:#6b6157;text-wrap:balance}
+.hook h1{font-size:98px}
+.escritorio{position:absolute;left:0;bottom:0;width:1080px;height:760px}
+.escritorio img{width:100%;height:100%;object-fit:cover;object-position:center bottom;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%)}
+.faixa{display:flex;align-items:baseline;justify-content:center;gap:36px}
+.faixa b{font:700 150px/1 "Cormorant Garamond",serif;color:#14213d}
+.faixa i{font:italic 600 60px/1 "Cormorant Garamond",serif;color:#735a0c}
+#datas-hook{position:absolute;left:120px;top:780px;width:840px;padding:56px 0;background:#fffdfa;border:2px solid #e6dfd3;
+  border-radius:22px;box-shadow:0 22px 50px rgba(20,33,61,.2)}
+#quadro{position:absolute;left:120px;top:700px;width:840px;height:680px;border-radius:28px;background:#14213d;text-align:center}
+#pausa{position:absolute;left:340px;top:80px;width:160px;height:190px;display:flex;justify-content:space-between}
+#pausa s{display:block;width:56px;height:190px;border-radius:14px;background:#c9a227}
+#quadro .faixa{position:absolute;left:0;top:350px;width:840px}
+#quadro .faixa b{color:#fffdfa}
+#quadro .faixa i{color:#c9a227}
+#quadro p{position:absolute;left:40px;top:560px;width:760px;font-size:36px;color:#cfd4e0}
+.curta .apoio{margin-top:12px;font-size:32px}
+#semanas b{position:absolute;margin-left:120px;top:592px;width:112px;text-align:center;font-size:28px;color:#6b6157}
+.semana{position:absolute;left:120px;width:840px;height:108px}
+.dia{position:absolute;top:0;width:112px;height:108px;padding-top:12px;border:2px solid #e6dfd3;border-radius:16px;
+  background:#fff;text-align:center;font-size:28px;font-weight:600}
+.dia.fds{background:#efebe3;color:#5c5348}
+.dia.susp{background:#fbeec4;color:#5f4a08}
+.dia.djen{border-color:#14213d;border-width:4px;padding-top:10px}
+.dia small{display:block;margin-top:10px;font-size:28px;font-weight:700;color:#14213d}
+.n{position:absolute;left:22px;bottom:10px;width:64px;height:48px;border-radius:99px;background:#14213d;color:#fff;
+  font-size:28px;font-weight:700;line-height:48px;text-decoration:none}
+.n.ultimo{background:#c62828}
+#barra{position:absolute;left:120px;top:880px;width:832px;height:112px;border-radius:16px;background:#c9a227;color:#14213d;
+  font-size:38px;font-weight:700;line-height:112px;text-align:center}
+.placar{position:absolute;left:150px;top:1384px;width:780px;height:112px;border-radius:99px;background:#fff;
+  border:3px solid #c9a227;color:#14213d;font:700 56px/104px "Cormorant Garamond",serif;text-align:center}
+#p3{background:#14213d;border-color:#14213d;color:#fff;font-size:64px}
+#opcao{position:absolute;left:96px;top:800px;width:888px;padding:44px 0;background:#fff;border:2px solid #e6dfd3;
+  border-radius:22px;box-shadow:0 18px 40px rgba(20,33,61,.14)}
+.recorte{position:relative;overflow:hidden;width:851px;height:66px;margin:0 auto}
+.recorte img{position:absolute;width:3110px;left:-653px;top:-1805px}
+#locais{position:absolute;left:150px;top:1090px;width:780px;text-align:center;font:700 52px/1.15 "Cormorant Garamond",serif;
+  color:#14213d;text-wrap:balance}
+.exemplo{position:absolute;right:120px;top:246px;padding:10px 22px;border-radius:99px;background:#fbf0dc;color:#735a0c;
+  font-size:28px;font-weight:700}
+#final{background:#14213d;color:#fffdfa;text-align:center}
+#final>*{position:absolute;left:96px;width:888px}
+#final #selo-final{left:400px;top:300px;width:280px;height:280px}
+#nome{top:610px;font:700 156px/1 "Cormorant Garamond",serif}
+#assinatura{top:790px;font-size:30px;font-weight:700;letter-spacing:.18em;color:#c9a227}
+#lema{top:900px;font:700 64px/1.1 "Cormorant Garamond",serif}
+#final #teste{left:150px;width:780px;top:1130px;padding:30px 0;border:3px solid #c9a227;border-radius:99px;font-size:38px;font-weight:700}
+#arroba{top:1290px;font-size:36px;color:#c9a227}
+#ressalva{top:1390px;padding:0 60px;font-size:28px;line-height:1.45;color:#cfd4e0}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="26.0" data-width="1080" data-height="1920">
+<section id="gancho" class="clip cena" data-layout-allow-occlusion data-start="0" data-duration="3.85" data-track-index="0" style="z-index:1"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="cabeca gancho"><div class="kicker">RECESSO FORENSE</div><h1>O seu prazo para<br>ou <em>volta do zero?</em></h1></div>
+<div class="escritorio" data-layout-ignore><img src="assets/brand/bg-login-mobile.webp" alt=""></div>
+<div id="datas-hook" class="faixa"><b>20/12</b><i>a</i><b>20/01</b></div></section>
+<section id="regra" class="clip cena" data-layout-allow-occlusion data-start="3.4" data-duration="4.25" data-track-index="1" style="z-index:2"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="cabeca "><div class="kicker">CPC, ART. 220 · PRAZOS CÍVEIS</div><h1>De 20/12 a 20/01,<br>o prazo <em>fica suspenso.</em></h1></div><div id="quadro"><div id="pausa"><s></s><s></s></div>
+<div class="faixa clara"><b>20/12</b><i>a</i><b>20/01</b></div><p>Os dois dias entram na suspensão.</p></div></section>
+<section id="contagem" class="clip cena" data-layout-allow-occlusion data-start="7.2" data-duration="10.45" data-track-index="0" style="z-index:3"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="cabeca curta"><div class="kicker">EXEMPLO: 15 DIAS ÚTEIS</div><h1>Suspender <em>não é zerar.</em></h1><p class="apoio">Disponibilizado no DJEN em 09/12/2026.</p></div><div id="semanas"><b style="left:0px">DOM</b><b style="left:120px">SEG</b><b style="left:240px">TER</b><b style="left:360px">QUA</b><b style="left:480px">QUI</b><b style="left:600px">SEX</b><b style="left:720px">SÁB</b></div><div class="semana" style="top:640px"><div class="dia fds" style="left:0px">06/12</div><div class="dia" style="left:120px">07/12</div><div class="dia" style="left:240px">08/12</div><div class="dia djen" style="left:360px">09/12<small>DJEN</small></div><div class="dia" style="left:480px">10/12</div><div class="dia" style="left:600px">11/12<u class="n n1">1º</u></div><div class="dia fds" style="left:720px">12/12</div></div><div class="semana" style="top:756px"><div class="dia fds" style="left:0px">13/12</div><div class="dia" style="left:120px">14/12<u class="n n1">2º</u></div><div class="dia" style="left:240px">15/12<u class="n n1">3º</u></div><div class="dia" style="left:360px">16/12<u class="n n1">4º</u></div><div class="dia" style="left:480px">17/12<u class="n n1">5º</u></div><div class="dia" style="left:600px">18/12<u class="n n1">6º</u></div><div class="dia fds" style="left:720px">19/12</div></div><div id="barra">20/12 a 20/01 · prazo suspenso</div><div class="semana" style="top:1008px"><div class="dia fds susp" style="left:0px">17/01</div><div class="dia susp" style="left:120px">18/01</div><div class="dia susp" style="left:240px">19/01</div><div class="dia susp" style="left:360px">20/01</div><div class="dia" style="left:480px">21/01<u class="n n2">7º</u></div><div class="dia" style="left:600px">22/01<u class="n n2">8º</u></div><div class="dia fds" style="left:720px">23/01</div></div><div class="semana" style="top:1124px"><div class="dia fds" style="left:0px">24/01</div><div class="dia" style="left:120px">25/01<u class="n n2">9º</u></div><div class="dia" style="left:240px">26/01<u class="n n2">10º</u></div><div class="dia" style="left:360px">27/01<u class="n n2">11º</u></div><div class="dia" style="left:480px">28/01<u class="n n2">12º</u></div><div class="dia" style="left:600px">29/01<u class="n n2">13º</u></div><div class="dia fds" style="left:720px">30/01</div></div><div class="semana" style="top:1240px"><div class="dia fds" style="left:0px">31/01</div><div class="dia" style="left:120px">01/02<u class="n n2">14º</u></div><div class="dia" style="left:240px">02/02<u class="n n2 ultimo">15º</u></div><div class="dia" style="left:360px">03/02</div><div class="dia" style="left:480px">04/02</div><div class="dia" style="left:600px">05/02</div><div class="dia fds" style="left:720px">06/02</div></div><div class="placar" id="p1">Contou 6 dias e parou</div>
+<div class="placar" id="p2">Em 21/01, continua no 7º</div>
+<div class="placar" id="p3">Vencimento: 02/02/2027</div>
+<div class="exemplo">Exemplo ilustrativo</div></section>
+<section id="app" class="clip cena" data-layout-allow-occlusion data-start="17.2" data-duration="4.15" data-track-index="1" style="z-index:4"><div class="marca"><img src="assets/brand/logo-despert-256.png" alt=""><div><b>Despert</b><span data-layout-ignore>MONITOR DE PRAZOS · DJEN</span></div></div><div class="cabeca "><div class="kicker">NO DESPERT</div><h1>O recesso <em>já entra na conta.</em></h1><p class="apoio">Vem ligado por padrão nas configurações do escritório.</p></div><div id="opcao"><div class="recorte"><img src="assets/telas/configuracoes-desktop.png" alt=""></div></div><p id="locais">Feriados da sua comarca você cadastra, e eles entram nos próximos cálculos.</p><div class="exemplo">Dados de exemplo</div></section>
+<section id="final" class="clip cena" data-layout-allow-occlusion data-start="20.9" data-duration="5.10" data-track-index="0" style="z-index:5"><img id="selo-final" src="assets/brand/logo-despert-256.png" alt="">
+<div id="nome">Despert</div><div id="assinatura">MONITOR DE PRAZOS · DJEN</div>
+<div id="lema">O Diário publica.<br>O Despert conta o prazo.</div>
+<div id="teste">Teste grátis de 7 dias, sem cartão</div>
+<div id="arroba">@despert.adv</div>
+<div id="ressalva">Exemplo cível, sem feriado local. Processo penal tem regra própria. Confira no processo.</div></section>
+<audio id="sfx0" class="clip" src="assets/sfx/papel-deslizar-01.wav" data-start="0.55" data-duration="0.8" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx1" class="clip" src="assets/sfx/papel-virar-01.wav" data-start="3.35" data-duration="0.6" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx2" class="clip" src="assets/sfx/pasta-fechar-01.wav" data-start="4.30" data-duration="1.1" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx3" class="clip" src="assets/sfx/papel-virar-02.wav" data-start="7.15" data-duration="0.6" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx4" class="clip" src="assets/sfx/clique-suave-01.wav" data-start="8.35" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx5" class="clip" src="assets/sfx/clique-suave-02.wav" data-start="8.57" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx6" class="clip" src="assets/sfx/clique-suave-03.wav" data-start="8.79" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx7" class="clip" src="assets/sfx/clique-suave-01.wav" data-start="9.01" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx8" class="clip" src="assets/sfx/clique-suave-02.wav" data-start="9.23" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx9" class="clip" src="assets/sfx/clique-suave-03.wav" data-start="9.45" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx10" class="clip" src="assets/sfx/toque-madeira-01.wav" data-start="9.90" data-duration="0.7" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx11" class="clip" src="assets/sfx/clique-suave-01.wav" data-start="11.85" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx12" class="clip" src="assets/sfx/clique-suave-02.wav" data-start="12.07" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx13" class="clip" src="assets/sfx/clique-suave-03.wav" data-start="12.29" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx14" class="clip" src="assets/sfx/clique-suave-01.wav" data-start="12.51" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx15" class="clip" src="assets/sfx/clique-suave-02.wav" data-start="12.73" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx16" class="clip" src="assets/sfx/clique-suave-03.wav" data-start="12.95" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx17" class="clip" src="assets/sfx/clique-suave-01.wav" data-start="13.17" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx18" class="clip" src="assets/sfx/clique-suave-02.wav" data-start="13.39" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx19" class="clip" src="assets/sfx/clique-suave-03.wav" data-start="13.61" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx20" class="clip" src="assets/sfx/caneta-assinatura-01.wav" data-start="13.95" data-duration="1.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx21" class="clip" src="assets/sfx/whoosh-suave-01.wav" data-start="17.15" data-duration="0.65" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx22" class="clip" src="assets/sfx/clique-suave-02.wav" data-start="18.50" data-duration="0.2" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx23" class="clip" src="assets/sfx/papel-virar-02.wav" data-start="20.85" data-duration="0.6" data-track-index="10" data-volume="0.8"></audio>
+<audio id="sfx24" class="clip" src="assets/sfx/carimbo-cera-01.wav" data-start="21.35" data-duration="0.8" data-track-index="11" data-volume="0.8"></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+const de = (alvo, origem, t, d = 0.5, ease = "power3.out", extra = {}) =>
+  tl.fromTo(alvo, origem, { x: 0, y: 0, opacity: 1, scale: 1, duration: d, ease, ...extra }, t);
+
+for (const [id, t] of [['regra', 3.4], ['contagem', 7.2], ['app', 17.2], ['final', 20.9]]) {
+  tl.fromTo("#" + id, { y: 1920 }, { y: 0, duration: 0.45, ease: "power4.inOut" }, t);
+  if (id !== "final") de(`#${id} .cabeca`, { y: 40, opacity: 0 }, t + 0.3);
+}
+
+// gancho: legível desde o primeiro quadro (vira a capa)
+tl.fromTo("#gancho h1", { y: 24 }, { y: 0, duration: 0.6, ease: "power3.out" }, 0);
+de("#datas-hook", { y: 90, opacity: 0, scale: 0.94 }, 0.6, 0.7, "power4.out");
+
+de("#quadro", { y: 120, opacity: 0 }, 3.85, 0.55, "power4.out");
+de("#pausa", { opacity: 0, scale: 1.6 }, 4.35, 0.35, "power4.in");
+
+tl.fromTo("#contagem .n1", { opacity: 0, scale: 0.2 },
+  { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)", stagger: 0.22 }, 8.4);
+de("#p1", { y: 30, opacity: 0 }, 9.9, 0.35);
+tl.fromTo("#barra", { scale: 1 }, { scale: 1.05, duration: 0.3, yoyo: true, repeat: 1, ease: "power2.inOut" }, 10.0);
+tl.set("#p1", { opacity: 0 }, 11.6);
+de("#p2", { y: 30, opacity: 0 }, 11.6, 0.3);
+tl.fromTo("#contagem .n2", { opacity: 0, scale: 0.2 },
+  { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)", stagger: 0.22 }, 11.9);
+tl.set("#p2", { opacity: 0 }, 14.1);
+de("#p3", { opacity: 0, scale: 0.8 }, 14.1, 0.45, "back.out(1.7)");
+
+de("#opcao", { x: -220, opacity: 0 }, 17.75, 0.55, "power4.out");
+de("#locais", { y: 30, opacity: 0 }, 18.2);
+
+de("#selo-final", { opacity: 0, scale: 1.7 }, 21.3, 0.35, "power4.in");
+["#nome", "#assinatura", "#lema", "#teste", "#arroba", "#ressalva"].forEach((alvo, i) =>
+  de(alvo, { y: 30, opacity: 0 }, 21.65 + i * 0.12, 0.45));
+
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
