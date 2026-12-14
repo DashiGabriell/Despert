@@ -16,11 +16,15 @@ export function ambienteRastreado(producao: boolean, host: string): boolean {
 }
 
 /**
- * Com confirmação de e-mail ligada, o Supabase responde sem erro a um e-mail já cadastrado,
- * mas devolve o usuário sem identidades.
+ * Para a resposta de um cadastro sem erro. Sessão aberta só acontece em conta recém-criada.
+ * Sem sessão (confirmação de e-mail ligada), o Supabase também responde a um e-mail já
+ * cadastrado, mas devolve o usuário sem identidades.
  */
-export function contaNova(usuario: { identities?: unknown[] | null } | null | undefined): boolean {
-  return Boolean(usuario?.identities?.length)
+export function contaNova(resposta: {
+  session?: unknown
+  user?: { identities?: unknown[] | null } | null
+}): boolean {
+  return Boolean(resposta.session) || Boolean(resposta.user?.identities?.length)
 }
 
 const CHAVES_ORIGEM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']

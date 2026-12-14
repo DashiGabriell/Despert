@@ -59,7 +59,7 @@ export default function Login() {
         password: senha,
         options: { emailRedirectTo: window.location.origin, data: { atribuicao: lerAtribuicao() } },
       })
-      if (!error && contaNova(data.user)) registrarCadastro()
+      if (!error && contaNova(data)) registrarCadastro()
       if (error) {
         setErro(
           error.code === 'weak_password'

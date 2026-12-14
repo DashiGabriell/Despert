@@ -18,9 +18,13 @@ describe('rastreamento', () => {
   })
 
   it('cadastro repetido não conta como conta nova', () => {
-    expect(contaNova({ identities: [{}] })).toBe(true)
-    expect(contaNova({ identities: [] })).toBe(false)
-    expect(contaNova(null)).toBe(false)
+    expect(contaNova({ session: null, user: { identities: [{}] } })).toBe(true)
+    expect(contaNova({ session: null, user: { identities: [] } })).toBe(false)
+    expect(contaNova({ session: null, user: null })).toBe(false)
+  })
+
+  it('cadastro que já abre a sessão é conta nova, mesmo sem identidades na resposta', () => {
+    expect(contaNova({ session: {}, user: { identities: [] } })).toBe(true)
   })
 
   it('guarda as UTMs e o fbclid da URL', () => {
