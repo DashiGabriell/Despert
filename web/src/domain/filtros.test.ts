@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filtrarPorResponsavel, filtrarPrazos, TODOS_RESPONSAVEIS, type PrazoFiltravel } from './filtros'
+import { contarAjustes, filtrarPorResponsavel, filtrarPrazos, TODOS_RESPONSAVEIS, type PrazoFiltravel } from './filtros'
 
 function prazo(parcial: Partial<PrazoFiltravel> = {}): PrazoFiltravel {
   return {
@@ -128,5 +128,30 @@ describe('filtrarPrazos', () => {
     expect(filtrarPrazos([certo, precisaConfirmar], { rapido: 'conferir', hoje: HOJE })).toEqual([
       precisaConfirmar,
     ])
+  })
+})
+
+describe('contarAjustes', () => {
+  const padrao = { status: 'abertos', semPublicacao: null, ordem: 'vencimento' } as const
+
+  it('na configuração padrão não há ajuste', () => {
+    expect(contarAjustes(padrao)).toBe(0)
+    expect(contarAjustes({ ...padrao, responsavel: 'eu', responsavelPadrao: 'eu' })).toBe(0)
+  })
+
+  it('conta status, tempo sem publicação, ordem e responsável fora do padrão', () => {
+    expect(
+      contarAjustes({
+        status: 'cumprido',
+        semPublicacao: 30,
+        ordem: 'sem_publicacao',
+        responsavel: TODOS_RESPONSAVEIS,
+        responsavelPadrao: 'eu',
+      }),
+    ).toBe(4)
+  })
+
+  it('sem equipe o responsável não conta', () => {
+    expect(contarAjustes({ ...padrao, status: 'todos' })).toBe(1)
   })
 })

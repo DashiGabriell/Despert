@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
-import { ToastContext, type TipoToast } from '../lib/toast-context'
+import { ToastContext, type AcaoToast, type TipoToast } from '../lib/toast-context'
 
 interface Toast {
   id: number
   mensagem: string
   tipo: TipoToast
+  acao?: AcaoToast
 }
 
 const ICONES: Record<TipoToast, { simbolo: string; cor: string }> = {
@@ -13,18 +14,28 @@ const ICONES: Record<TipoToast, { simbolo: string; cor: string }> = {
   erro: { simbolo: '!', cor: 'bg-danger text-white' },
 }
 
+/** Com ação ("Desfazer") o aviso fica mais tempo: dá tempo de perceber o toque acidental. */
+function duracao(tipo: TipoToast, acao?: AcaoToast): number {
+  if (acao) return 8000
+  return tipo === 'erro' ? 7000 : 4500
+}
+
 export default function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const proximoId = useRef(1)
 
-  const avisar = useCallback((mensagem: string, tipo: TipoToast = 'info') => {
-    const id = proximoId.current++
-    setToasts((atuais) => [...atuais, { id, mensagem, tipo }])
-    setTimeout(
-      () => setToasts((atuais) => atuais.filter((t) => t.id !== id)),
-      tipo === 'erro' ? 7000 : 4500,
-    )
+  const remover = useCallback((id: number) => {
+    setToasts((atuais) => atuais.filter((t) => t.id !== id))
   }, [])
+
+  const avisar = useCallback(
+    (mensagem: string, tipo: TipoToast = 'info', acao?: AcaoToast) => {
+      const id = proximoId.current++
+      setToasts((atuais) => [...atuais, { id, mensagem, tipo, acao }])
+      setTimeout(() => remover(id), duracao(tipo, acao))
+    },
+    [remover],
+  )
 
   return (
     <ToastContext.Provider value={avisar}>
@@ -35,14 +46,26 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
       >
         {toasts.map((t) => (
-          <div key={t.id} className="ds-toast">
+          <div key={t.id} className="ds-toast items-center">
             <span
               aria-hidden
               className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${ICONES[t.tipo].cor}`}
             >
               {ICONES[t.tipo].simbolo}
             </span>
-            <span>{t.mensagem}</span>
+            <span className="min-w-0 flex-1">{t.mensagem}</span>
+            {t.acao && (
+              <button
+                type="button"
+                className="-my-2 -mr-2 min-h-11 shrink-0 rounded-lg px-3 font-semibold text-gold underline-offset-2 hover:underline"
+                onClick={() => {
+                  remover(t.id)
+                  t.acao?.onClick()
+                }}
+              >
+                {t.acao.rotulo}
+              </button>
+            )}
           </div>
         ))}
       </div>

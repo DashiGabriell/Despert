@@ -554,6 +554,42 @@
   }
 }
 
+/* ------------------------------------------------------------ indicadores em chips */
+@media (width < 48rem) {
+  @layer components {
+    .app-indicadores {
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: 1rem;
+      scrollbar-width: none;
+    }
+
+    .app-indicadores::-webkit-scrollbar {
+      display: none;
+    }
+
+    .app-indicadores .ds-metric {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.55rem;
+      min-height: 44px;
+      padding: 0.4rem 0.95rem 0.4rem 0.8rem;
+      border-radius: 999px;
+      scroll-snap-align: start;
+    }
+
+    .app-indicadores .ds-metric-label {
+      font-size: 0.8125rem;
+      white-space: nowrap;
+    }
+
+    .app-indicadores .ds-metric-value {
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
+  }
+}
+
 /* ------------------------------------------------------------ dedo, não mouse */
 @media (pointer: coarse) {
   @layer components {

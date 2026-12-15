@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import FiltroResponsavel from '../components/FiltroResponsavel'
 import GuiaInicio from '../components/GuiaInicio'
-import Indicadores from '../components/Indicadores'
+import Indicadores, { GRADE_INDICADORES } from '../components/Indicadores'
 import TabelaPrazos from '../components/TabelaPrazos'
-import { alertaErro, botaoPequeno, campo } from '../components/ui'
+import { FolhaApp, IconeApp } from '../components/NavegacaoApp'
+import { alertaErro, botaoPequeno, botaoPrimario, campo } from '../components/ui'
 import { usePlano } from '../data/plano'
 import {
   useAtualizarPrazo,
@@ -15,7 +16,13 @@ import {
 } from '../data/queries'
 import { useFiltroResponsavel } from '../data/responsaveis'
 import { csvDePrazos, nomeDoArquivo } from '../domain/auditoria'
-import { filtrarPorResponsavel, filtrarPrazos, type FiltroRapido, type FiltroStatus } from '../domain/filtros'
+import {
+  contarAjustes,
+  filtrarPorResponsavel,
+  filtrarPrazos,
+  type FiltroRapido,
+  type FiltroStatus,
+} from '../domain/filtros'
 import { contarIndicadores } from '../domain/indicadores'
 import {
   filtrarSemPublicacao,
@@ -31,6 +38,9 @@ import { baixarArquivo } from '../lib/download'
 import { useLayout } from '../lib/layout-context'
 import { useOrganizacaoId, usePode } from '../lib/organizacao-context'
 import { mensagemDeErro, useToast } from '../lib/toast-context'
+import { useEhCelular } from '../lib/viewport'
+
+const ICONE_FILTROS = 'M3 5h18M6 12h12M10 19h4'
 
 const OPCOES_STATUS: { valor: FiltroStatus; rotulo: string }[] = [
   { valor: 'abertos', rotulo: 'Em aberto' },
@@ -62,14 +72,16 @@ export default function Prazos() {
   const [rapido, setRapido] = useState<FiltroRapido>(null)
   const [semPublicacao, setSemPublicacao] = useState<number | null>(null)
   const [ordem, setOrdem] = useState<OrdemPrazos>('vencimento')
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
+  const celular = useEhCelular()
 
   if (prazos.isPending) {
     return (
       <div aria-busy="true">
         <span className="sr-only">Carregando prazos…</span>
-        <div className="mb-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
+        <div className={GRADE_INDICADORES}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="ds-skeleton h-24" />
+            <div key={i} className="ds-skeleton h-11 w-32 shrink-0 rounded-full md:h-24 md:w-auto md:rounded-[var(--radius)]" />
           ))}
         </div>
         <div className="ds-card space-y-3 p-5">
@@ -114,8 +126,20 @@ export default function Prazos() {
     atualizar.mutate(
       { id: prazo.id, dados: { status: 'cumprido', cumprido_em: new Date().toISOString() } },
       {
-        onSuccess: () => avisar('Prazo marcado como cumprido.', 'ok'),
+        onSuccess: () =>
+          avisar('Prazo marcado como cumprido.', 'ok', { rotulo: 'Desfazer', onClick: () => desfazerCumprir(prazo) }),
         onError: (erro) => avisar(`Não foi possível atualizar: ${mensagemDeErro(erro)}`, 'erro'),
+      },
+    )
+  }
+
+  /** Volta o prazo ao estado de antes do toque em "Cumprido" (toque acidental ao rolar a lista). */
+  function desfazerCumprir(prazo: Prazo) {
+    atualizar.mutate(
+      { id: prazo.id, dados: { status: prazo.status, cumprido_em: prazo.cumprido_em } },
+      {
+        onSuccess: () => avisar('Prazo reaberto.', 'info'),
+        onError: (erro) => avisar(`Não foi possível desfazer: ${mensagemDeErro(erro)}`, 'erro'),
       },
     )
   }
@@ -132,6 +156,120 @@ export default function Prazos() {
     })
   }
 
+  const ajustes = contarAjustes({
+    status,
+    semPublicacao,
+    ordem,
+    ...(filtroResponsavel.equipe ? { responsavel: filtroResponsavel.responsavel, responsavelPadrao: eu } : {}),
+  })
+
+  function limparFiltros() {
+    setBusca('')
+    setStatus('abertos')
+    setRapido(null)
+    setSemPublicacao(null)
+  }
+
+  const campoBusca = (
+    <input
+      type="search"
+      aria-label="Buscar prazos"
+      placeholder={celular ? 'Buscar processo, parte…' : 'Buscar processo, tribunal, parte, texto…'}
+      className={`${campo} ${celular ? 'min-w-0 flex-1' : 'max-w-xs'}`}
+      value={busca}
+      onChange={(e) => setBusca(e.target.value)}
+    />
+  )
+
+  const comRotulo = (rotulo: string, controle: ReactNode) =>
+    celular ? (
+      <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+        {rotulo}
+        {controle}
+      </label>
+    ) : (
+      controle
+    )
+
+  /** Status, responsável, tempo sem publicação e ordem: em linha no desktop, na folha "Filtros" no celular. */
+  const ajustesDaLista = (
+    <>
+      {comRotulo(
+        'Situação',
+        <select
+          aria-label="Filtrar por status"
+          className={`${campo} max-w-44`}
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value as FiltroStatus)
+            setRapido(null)
+          }}
+        >
+          {OPCOES_STATUS.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.rotulo}
+            </option>
+          ))}
+        </select>,
+      )}
+      {filtroResponsavel.equipe &&
+        comRotulo('Responsável', <FiltroResponsavel filtro={filtroResponsavel} eu={eu} />)}
+      {comRotulo(
+        'Tempo sem publicação',
+        <select
+          aria-label="Filtrar por tempo sem publicação"
+          title={EXPLICACAO_SEM_PUBLICACAO}
+          className={`${campo} max-w-56`}
+          value={semPublicacao === null ? '' : String(semPublicacao)}
+          onChange={(e) => setSemPublicacao(e.target.value === '' ? null : Number(e.target.value))}
+        >
+          <option value="">Qualquer tempo sem publicação</option>
+          {LIMITES_SEM_PUBLICACAO.map((dias) => (
+            <option key={dias} value={dias}>
+              Sem publicação há mais de {dias} dias
+            </option>
+          ))}
+        </select>,
+      )}
+      {comRotulo(
+        'Ordem',
+        <select
+          aria-label="Ordenar prazos"
+          className={`${campo} max-w-56`}
+          value={ordem}
+          onChange={(e) => setOrdem(e.target.value as OrdemPrazos)}
+        >
+          <option value="vencimento">Ordem: vencimento</option>
+          <option value="sem_publicacao">Ordem: mais tempo sem publicação</option>
+        </select>,
+      )}
+    </>
+  )
+
+  const botaoLimpar = filtrando && (
+    <button type="button" className={botaoPequeno} onClick={limparFiltros}>
+      Limpar filtros
+    </button>
+  )
+
+  const contador = (
+    <span className="ml-auto text-sm text-muted max-md:order-first max-md:ml-0 max-md:mr-auto">
+      {lista.length} {lista.length === 1 ? 'prazo' : 'prazos'}
+    </span>
+  )
+
+  const botaoExportar = podeExportar && (
+    <button
+      type="button"
+      className={botaoPequeno}
+      disabled={exportar.isPending || todos.length === 0}
+      title="Baixa os prazos com os filtros atuais, para abrir no Excel."
+      onClick={exportarCsv}
+    >
+      {exportar.isPending ? 'Exportando…' : 'Exportar CSV'}
+    </button>
+  )
+
   return (
     <>
       <Indicadores
@@ -144,83 +282,43 @@ export default function Prazos() {
       />
 
       <section className="ds-card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-line p-3.5">
-          <input
-            type="search"
-            aria-label="Buscar prazos"
-            placeholder="Buscar processo, tribunal, parte, texto…"
-            className={`${campo} max-w-xs`}
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-          <select
-            aria-label="Filtrar por status"
-            className={`${campo} max-w-44`}
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as FiltroStatus)
-              setRapido(null)
-            }}
-          >
-            {OPCOES_STATUS.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.rotulo}
-              </option>
-            ))}
-          </select>
-          <FiltroResponsavel filtro={filtroResponsavel} eu={eu} />
-          <select
-            aria-label="Filtrar por tempo sem publicação"
-            title={EXPLICACAO_SEM_PUBLICACAO}
-            className={`${campo} max-w-56`}
-            value={semPublicacao === null ? '' : String(semPublicacao)}
-            onChange={(e) => setSemPublicacao(e.target.value === '' ? null : Number(e.target.value))}
-          >
-            <option value="">Qualquer tempo sem publicação</option>
-            {LIMITES_SEM_PUBLICACAO.map((dias) => (
-              <option key={dias} value={dias}>
-                Sem publicação há mais de {dias} dias
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Ordenar prazos"
-            className={`${campo} max-w-56`}
-            value={ordem}
-            onChange={(e) => setOrdem(e.target.value as OrdemPrazos)}
-          >
-            <option value="vencimento">Ordem: vencimento</option>
-            <option value="sem_publicacao">Ordem: mais tempo sem publicação</option>
-          </select>
-          {filtrando && (
-            <button
-              type="button"
-              className={botaoPequeno}
-              onClick={() => {
-                setBusca('')
-                setStatus('abertos')
-                setRapido(null)
-                setSemPublicacao(null)
-              }}
-            >
-              Limpar filtros
-            </button>
-          )}
-          <span className="ml-auto text-sm text-muted">
-            {lista.length} {lista.length === 1 ? 'prazo' : 'prazos'}
-          </span>
-          {podeExportar && (
-            <button
-              type="button"
-              className={botaoPequeno}
-              disabled={exportar.isPending || todos.length === 0}
-              title="Baixa os prazos com os filtros atuais, para abrir no Excel."
-              onClick={exportarCsv}
-            >
-              {exportar.isPending ? 'Exportando…' : 'Exportar CSV'}
-            </button>
-          )}
-        </div>
+        {celular ? (
+          <div className="flex flex-col gap-2 border-b border-line p-3">
+            <div className="flex gap-2">
+              {campoBusca}
+              <button
+                type="button"
+                className={`${botaoPequeno} shrink-0`}
+                aria-haspopup="dialog"
+                aria-expanded={filtrosAbertos}
+                onClick={() => setFiltrosAbertos(true)}
+              >
+                <IconeApp d={ICONE_FILTROS} className="size-4 shrink-0" />
+                Filtros
+                {ajustes > 0 && (
+                  <span className="ds-badge ds-badge-solido px-1.5 text-[11px]" aria-label={`${ajustes} ativos`}>
+                    {ajustes}
+                  </span>
+                )}
+              </button>
+            </div>
+            {/* sem filtro, o total já está no chip "Em aberto": a linha só aparece filtrando */}
+            {filtrando && (
+              <div className="flex min-h-8 items-center gap-2">
+                {contador}
+                {botaoLimpar}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-line p-3.5">
+            {campoBusca}
+            {ajustesDaLista}
+            {botaoLimpar}
+            {contador}
+            {botaoExportar}
+          </div>
+        )}
 
         <TabelaPrazos
           prazos={lista}
@@ -246,6 +344,24 @@ export default function Prazos() {
           }
         />
       </section>
+
+      {celular && (
+        <FolhaApp
+          aberta={filtrosAbertos}
+          onFechar={() => setFiltrosAbertos(false)}
+          titulo="Filtros"
+          subtitulo={`${lista.length} ${lista.length === 1 ? 'prazo' : 'prazos'}`}
+        >
+          <div className="flex flex-col gap-3 [&_.ds-input]:max-w-none">{ajustesDaLista}</div>
+          <div className="flex flex-col gap-2">
+            <button type="button" className={botaoPrimario} onClick={() => setFiltrosAbertos(false)}>
+              Ver {lista.length} {lista.length === 1 ? 'prazo' : 'prazos'}
+            </button>
+            {botaoLimpar}
+            {botaoExportar}
+          </div>
+        </FolhaApp>
+      )}
     </>
   )
 }

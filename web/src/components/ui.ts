@@ -32,3 +32,14 @@ export const CORES_URGENCIA: Record<Urgencia, string> = {
   fechado: 'ds-badge-secondary',
   semdata: 'ds-badge-navy',
 }
+
+/** Ponto colorido da agenda no celular: a mesma escala dos selos, em cor cheia. */
+export const PONTOS_URGENCIA: Record<Urgencia, string> = {
+  vencido: 'bg-danger',
+  hoje: 'bg-primary',
+  urgente: 'bg-alert',
+  proximo: 'bg-gold',
+  futuro: 'bg-ok',
+  fechado: 'bg-muted/40',
+  semdata: 'bg-navy',
+}

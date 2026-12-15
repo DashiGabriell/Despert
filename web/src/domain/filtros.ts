@@ -75,3 +75,23 @@ export function filtrarPrazos<T extends PrazoFiltravel>(prazos: readonly T[], fi
   }
   return [...selecionados]
 }
+
+/** Ajustes da lista que, no celular, moram na folha "Filtros" (a busca e os indicadores ficam à vista). */
+export interface AjustesDaLista {
+  status: FiltroStatus
+  semPublicacao: number | null
+  ordem: string
+  /** Responsável escolhido e o padrão da tela ("Meus prazos"); sem equipe, ambos ficam de fora. */
+  responsavel?: string
+  responsavelPadrao?: string
+}
+
+/** Quantos ajustes fogem do padrão da tela: o número no botão "Filtros". A ordem conta como ajuste. */
+export function contarAjustes(ajustes: AjustesDaLista): number {
+  return [
+    ajustes.status !== 'abertos',
+    ajustes.semPublicacao !== null,
+    ajustes.ordem !== 'vencimento',
+    ajustes.responsavel !== undefined && ajustes.responsavel !== ajustes.responsavelPadrao,
+  ].filter(Boolean).length
+}

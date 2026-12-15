@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ehDataISO,
   formatarData,
+  formatarQuandoCurto,
   gradeDoMes,
   hojeISO,
   nomeDoMes,
@@ -52,5 +53,13 @@ describe('meses da agenda', () => {
     expect(grade[0]).toBe('2026-09-27')
     expect(grade[4]).toBe('2026-10-01')
     expect(grade[41]).toBe('2026-11-07')
+  })
+})
+
+describe('formatarQuandoCurto', () => {
+  it('diz hoje, ontem ou dd/mm, sempre no horário de Brasília', () => {
+    expect(formatarQuandoCurto('2026-12-15T10:02:00Z', '2026-12-15')).toBe('hoje às 07:02')
+    expect(formatarQuandoCurto('2026-12-15T02:30:00Z', '2026-12-15')).toBe('ontem às 23:30')
+    expect(formatarQuandoCurto('2026-12-12T10:02:00Z', '2026-12-15')).toBe('12/12 às 07:02')
   })
 })

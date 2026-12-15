@@ -2,7 +2,13 @@ import { createContext, useContext } from 'react'
 
 export type TipoToast = 'info' | 'ok' | 'erro'
 
-export type Avisar = (mensagem: string, tipo?: TipoToast) => void
+/** Botão dentro do aviso (ex.: "Desfazer"); tocar nele executa a ação e fecha o aviso. */
+export interface AcaoToast {
+  rotulo: string
+  onClick: () => void
+}
+
+export type Avisar = (mensagem: string, tipo?: TipoToast, acao?: AcaoToast) => void
 
 export const ToastContext = createContext<Avisar>(() => {})
 

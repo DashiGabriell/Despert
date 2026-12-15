@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Prazo } from '../lib/database.types'
 import { fabricarPrazo } from '../test/fabricas'
 import CalendarioMes from './CalendarioMes'
@@ -78,5 +78,44 @@ describe('CalendarioMes', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar prazo em 21/10/2026' }))
     expect(onCriar).toHaveBeenCalledWith('2026-10-21')
     expect(screen.queryByRole('button', { name: 'Criar prazo em 08/10/2026' })).not.toBeInTheDocument()
+  })
+
+  describe('no celular', () => {
+    const original = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = ((consulta: string) => ({
+        matches: consulta.includes('48rem'),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia
+      return () => {
+        window.matchMedia = original
+      }
+    })
+
+    it('marca os dias com prazo e lista os do dia tocado em cartões', async () => {
+      const onAbrir = vi.fn()
+      const urgente = fabricarPrazo({ vencimento: '2026-10-08', processo: 'PROC-URGENTE', tipo: 'Contestação' })
+      render(<Agenda prazos={[urgente]} onAbrir={onAbrir} />)
+
+      // abre em hoje, que não tem prazo
+      expect(screen.getByRole('button', { name: '06/10/2026, sem prazos' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByText('Nenhum prazo vence neste dia.')).toBeInTheDocument()
+      expect(screen.queryByText('PROC-URGENTE')).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: '08/10/2026, 1 prazo' }))
+      expect(screen.getByRole('heading', { name: '08/10, quinta-feira' })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /PROC-URGENTE/ }))
+      expect(onAbrir).toHaveBeenCalledWith(urgente)
+    })
+
+    it('mostra o feriado do dia e cria prazo no dia escolhido', async () => {
+      const onCriar = vi.fn()
+      render(<Agenda prazos={[]} onCriar={onCriar} />)
+      await userEvent.click(screen.getByRole('button', { name: /15\/10\/2026/ }))
+      expect(screen.getByText('Feriado municipal')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Novo prazo neste dia' }))
+      expect(onCriar).toHaveBeenCalledWith('2026-10-15')
+    })
   })
 })

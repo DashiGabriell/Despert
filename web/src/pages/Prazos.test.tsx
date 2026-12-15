@@ -7,6 +7,7 @@ import { pode } from '../domain/permissoes'
 import { LIMITES_PADRAO, type Limites } from '../domain/planos'
 import type { MembroDaEquipe, PapelMembro, Prazo } from '../lib/database.types'
 import type { ContextoLayout } from '../lib/layout-context'
+import ToastProvider from '../components/ToastProvider'
 import { fabricarPrazo } from '../test/fabricas'
 import Prazos from './Prazos'
 
@@ -51,13 +52,15 @@ function renderizar() {
   const contexto: ContextoLayout = { hoje: HOJE, abrirPrazo: vi.fn(), novoPrazo: vi.fn() }
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
-        <Routes>
-          <Route element={<Outlet context={contexto} />}>
-            <Route path="/" element={<Prazos />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter>
+          <Routes>
+            <Route element={<Outlet context={contexto} />}>
+              <Route path="/" element={<Prazos />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   )
   return contexto
@@ -147,6 +150,22 @@ describe('tela de Prazos', () => {
       { id: prazos[1].id, dados: { status: 'cumprido', cumprido_em: expect.any(String) } },
       expect.anything(),
     )
+  })
+
+  it('o aviso de cumprido oferece desfazer, que devolve o status e a data anteriores', async () => {
+    mutate.mockImplementation((_vars: unknown, opcoes?: { onSuccess?: () => void }) => opcoes?.onSuccess?.())
+    renderizar()
+    const linha = screen.getByText('PROC-CONFERIR').closest('tr')!
+    await userEvent.click(within(linha).getByRole('button', { name: 'Cumprido' }))
+    expect(screen.getByText('Prazo marcado como cumprido.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    expect(mutate).toHaveBeenLastCalledWith(
+      { id: prazos[3].id, dados: { status: 'conferir', cumprido_em: prazos[3].cumprido_em } },
+      expect.anything(),
+    )
+    expect(screen.getByText('Prazo reaberto.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument()
   })
 
   it('no Solo não mostra filtro nem coluna de responsável', () => {
@@ -296,5 +315,34 @@ describe('tela de Prazos', () => {
     expect(linhas).toHaveLength(2)
     expect(linhas[1]).toMatch(/^PROC-SEMANA;/)
     expect(linhas[1]).toContain(';ana@exemplo.com;')
+  })
+
+  describe('no celular', () => {
+    const original = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = ((consulta: string) => ({
+        matches: consulta.includes('48rem'),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia
+      return () => {
+        window.matchMedia = original
+      }
+    })
+
+    it('deixa só a busca à vista e leva os demais filtros para a folha', async () => {
+      renderizar()
+      expect(screen.getByLabelText('Buscar prazos')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Filtrar por status')).not.toBeInTheDocument()
+      expect(processosNaTabela()).toHaveLength(4)
+
+      await userEvent.click(screen.getByRole('button', { name: /Filtros/ }))
+      await userEvent.selectOptions(screen.getByLabelText('Filtrar por status'), 'todos')
+      expect(processosNaTabela()).toHaveLength(5)
+      expect(screen.getByRole('button', { name: /Filtros/ })).toHaveTextContent('1')
+
+      await userEvent.click(screen.getByRole('button', { name: 'Ver 5 prazos' }))
+      expect(screen.queryByLabelText('Filtrar por status')).not.toBeInTheDocument()
+    })
   })
 })
