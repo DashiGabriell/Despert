@@ -272,6 +272,10 @@ function GerenciarConta({ conta, onFechar }: { conta: ContaAdmin; onFechar: () =
   }
 
   function alternarPapel() {
+    const pergunta = ehDev
+      ? `Remover o acesso dev de ${conta.email}? A conta volta a ser de advogado.`
+      : `Promover ${conta.email} a dev? A pessoa passa a controlar toda a aplicação: contas, organizações, cobrança e o n8n.`
+    if (!window.confirm(pergunta)) return
     setErro(null)
     acao.mutate(
       { acao: 'definir_papel', user_id: conta.id, papel: ehDev ? 'advogado' : 'dev' },
@@ -287,6 +291,12 @@ function GerenciarConta({ conta, onFechar }: { conta: ContaAdmin; onFechar: () =
   }
 
   function alternarBloqueio() {
+    if (
+      !conta.bloqueado &&
+      !window.confirm(`Bloquear ${conta.email}? A pessoa deixa de conseguir entrar na hora; os dados ficam guardados.`)
+    ) {
+      return
+    }
     setErro(null)
     acao.mutate(
       { acao: conta.bloqueado ? 'desbloquear' : 'bloquear', user_id: conta.id },
