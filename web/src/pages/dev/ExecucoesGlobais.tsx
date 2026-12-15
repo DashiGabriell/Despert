@@ -1,23 +1,20 @@
 import { useState } from 'react'
 import { alertaErro, campo, cartao, rotulo, tabela, vazioTabela } from '../../components/ui'
-import { useContasAdmin, useExecucoesGlobais } from '../../data/admin'
+import { useContasAdmin, useExecucoesGlobais, useOrganizacoesAdmin } from '../../data/admin'
+import { execucaoCombina, filtroDaOrganizacao, FILTRO_GERAL, quemDaExecucao } from '../../domain/acesso'
 import { formatarDataHora } from '../../domain/datas'
 import { mensagemDeErro } from '../../lib/toast-context'
-
-const SEM_CONTA = 'geral'
 
 export default function ExecucoesGlobais() {
   const execucoes = useExecucoesGlobais()
   const contas = useContasAdmin()
+  const organizacoes = useOrganizacoesAdmin()
   const [status, setStatus] = useState<'todas' | 'ok' | 'falha'>('todas')
   const [conta, setConta] = useState('')
 
   const emailPorId = new Map((contas.data ?? []).map((c) => [c.id, c.email]))
-  const lista = (execucoes.data ?? []).filter(
-    (x) =>
-      (status === 'todas' || x.status === status) &&
-      (!conta || (conta === SEM_CONTA ? x.user_id === null : x.user_id === conta)),
-  )
+  const nomePorOrganizacao = new Map((organizacoes.data ?? []).map((o) => [o.id, o.nome || '(sem nome)']))
+  const lista = (execucoes.data ?? []).filter((x) => execucaoCombina(x, status, conta))
 
   return (
     <section className={cartao}>
@@ -39,16 +36,25 @@ export default function ExecucoesGlobais() {
         </div>
         <div className="min-w-60">
           <label className={rotulo} htmlFor="e-conta">
-            Conta
+            Conta ou organização
           </label>
           <select id="e-conta" className={campo} value={conta} onChange={(e) => setConta(e.target.value)}>
-            <option value="">Todas as contas</option>
-            <option value={SEM_CONTA}>Geral (sem conta)</option>
-            {(contas.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.email}
-              </option>
-            ))}
+            <option value="">Todas</option>
+            <option value={FILTRO_GERAL}>Geral (falhas sem organização)</option>
+            <optgroup label="Organizações">
+              {(organizacoes.data ?? []).map((o) => (
+                <option key={o.id} value={filtroDaOrganizacao(o.id)}>
+                  {o.nome || '(sem nome)'}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Contas">
+              {(contas.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.email}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
         <p className="ml-auto text-sm text-muted">
@@ -92,7 +98,10 @@ export default function ExecucoesGlobais() {
               <tr key={x.id}>
                 <td className="whitespace-nowrap">{formatarDataHora(x.executado_em)}</td>
                 <td data-label="Conta" className="break-all">
-                  {x.user_id ? (emailPorId.get(x.user_id) ?? x.user_id) : 'Geral'}
+                  {quemDaExecucao(x, emailPorId, nomePorOrganizacao)}
+                  {x.user_id && x.organizacao_id && (
+                    <div className="text-xs text-muted">{nomePorOrganizacao.get(x.organizacao_id)}</div>
+                  )}
                 </td>
                 <td data-label="Origem">{x.origem ?? '—'}</td>
                 <td data-label="Encontradas">{x.encontradas}</td>
@@ -104,8 +113,8 @@ export default function ExecucoesGlobais() {
                     <span className="ds-badge ds-badge-destructive">Falha</span>
                   )}
                 </td>
-                <td data-label="Detalhe" className="max-w-md text-xs break-words text-muted">
-                  {(x.detalhe ?? '').slice(0, 300)}
+                <td data-label="Detalhe" className="max-w-md text-xs break-words whitespace-pre-wrap text-muted">
+                  {x.detalhe ?? ''}
                 </td>
               </tr>
             ))}

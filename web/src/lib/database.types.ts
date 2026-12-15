@@ -103,6 +103,16 @@ export type Configuracao = {
   updated_at: string
 }
 
+/** Vínculo com o Telegram (ADR-0012): a pessoa lê a própria linha; só o robô grava o chat. */
+export type VinculoTelegramRow = {
+  user_id: string
+  chat_id: number | null
+  codigo: string | null
+  codigo_expira_em: string | null
+  vinculado_em: string | null
+  criado_em: string
+}
+
 /** Configurações do robô que valem para a organização inteira; só o Administrador altera. */
 export type ConfiguracaoOrganizacao = {
   organizacao_id: string
@@ -326,6 +336,12 @@ export type Database = {
         Update: Record<string, never>
         Relationships: []
       }
+      telegram_vinculos: {
+        Row: VinculoTelegramRow
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: []
+      }
       auditoria: {
         Row: RegistroAuditoria
         Insert: Partial<Omit<RegistroAuditoria, 'id' | 'criado_em'>> & Pick<RegistroAuditoria, 'acao'>
@@ -359,6 +375,8 @@ export type Database = {
       exportar_prazos: { Args: { org: string }; Returns: Prazo[] }
       exportar_auditoria: { Args: { org: string; de?: string; ate?: string }; Returns: RegistroAuditoria[] }
       alteracoes_do_prazo: { Args: { prazo: string }; Returns: AlteracaoPrazo[] }
+      telegram_gerar_codigo: { Args: Record<string, never>; Returns: string }
+      telegram_desconectar: { Args: Record<string, never>; Returns: undefined }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

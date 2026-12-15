@@ -16,7 +16,9 @@ import type {
   PapelMembro,
   Prazo,
   RegistroAuditoria,
+  VinculoTelegramRow,
 } from '../lib/database.types'
+import { situacaoTelegram } from '../domain/telegram'
 import { ausenciaConfiguracao, supabase } from '../lib/supabase'
 
 type Tabelas = Database['public']['Tables']
@@ -40,6 +42,7 @@ export const chaves = {
   buscasAgora: (orgId: string) => ['buscas-agora', orgId] as const,
   auditoria: (orgId: string) => ['auditoria', orgId] as const,
   alteracoesPrazo: (prazoId: string) => ['alteracoes-prazo', prazoId] as const,
+  telegram: (userId: string) => ['telegram', userId] as const,
 }
 
 /** Configuração global (URL do webhook do n8n): todos leem, só o dev altera. */
@@ -545,6 +548,46 @@ export function useRemoverMembro(orgId: string) {
   return useMutation({
     mutationFn: async (membro: string) => {
       const { error } = await cliente().rpc('remover_membro', { org: orgId, membro })
+      if (error) throw error
+    },
+    onSuccess: invalidar,
+  })
+}
+
+// ------------------------------------------------------------------ Telegram (ADR-0012)
+
+/** Vínculo com o Telegram da sessão real (nunca o do advogado representado pelo dev). */
+export function useVinculoTelegram(userId: string) {
+  return useQuery({
+    queryKey: chaves.telegram(userId),
+    queryFn: async (): Promise<VinculoTelegramRow | null> => {
+      const { data, error } = await cliente().from('telegram_vinculos').select('*').eq('user_id', userId).maybeSingle()
+      if (error) throw error
+      return data
+    },
+    // Enquanto a pessoa não aperta "Iniciar" no bot, confere a cada 4 s se o robô já gravou o chat.
+    refetchInterval: (query) => (situacaoTelegram(query.state.data, new Date()) === 'aguardando' ? 4000 : false),
+  })
+}
+
+/** Novo código de uso único (30 minutos) para abrir o bot com /start. */
+export function useGerarCodigoTelegram(userId: string) {
+  const invalidar = useInvalidar(chaves.telegram(userId))
+  return useMutation({
+    mutationFn: async (): Promise<string> => {
+      const { data, error } = await cliente().rpc('telegram_gerar_codigo', {})
+      if (error) throw error
+      return data
+    },
+    onSuccess: invalidar,
+  })
+}
+
+export function useDesconectarTelegram(userId: string) {
+  const invalidar = useInvalidar(chaves.telegram(userId))
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await cliente().rpc('telegram_desconectar', {})
       if (error) throw error
     },
     onSuccess: invalidar,

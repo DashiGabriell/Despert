@@ -156,6 +156,41 @@ export function interpretarTesteWebhook(status: number | null): ResultadoTesteWe
   return { tipo: 'erro', mensagem: `O n8n respondeu com erro (HTTP ${status}).` }
 }
 
+/** Execução do robô na ótica do painel: quem foi atingido e se deu certo. */
+export interface ExecucaoDoPainel {
+  user_id: string | null
+  organizacao_id: string | null
+  status: string
+}
+
+/** Valor do filtro "Geral": falhas sem conta e sem organização (ex.: o lote nem foi montado). */
+export const FILTRO_GERAL = 'geral'
+const PREFIXO_ORGANIZACAO = 'org:'
+
+export function filtroDaOrganizacao(id: string): string {
+  return `${PREFIXO_ORGANIZACAO}${id}`
+}
+
+/** Filtro de Execuções: `alvo` vazio = todos; `geral`; `org:<id>`; ou o id de uma conta. */
+export function execucaoCombina(x: ExecucaoDoPainel, status: 'todas' | 'ok' | 'falha', alvo: string): boolean {
+  if (status !== 'todas' && x.status !== status) return false
+  if (!alvo) return true
+  if (alvo === FILTRO_GERAL) return x.user_id === null && x.organizacao_id === null
+  if (alvo.startsWith(PREFIXO_ORGANIZACAO)) return x.organizacao_id === alvo.slice(PREFIXO_ORGANIZACAO.length)
+  return x.user_id === alvo
+}
+
+/** A conta, senão a organização, senão "Geral": falha que não pertence a ninguém. */
+export function quemDaExecucao(
+  x: Pick<ExecucaoDoPainel, 'user_id' | 'organizacao_id'>,
+  emailPorId: ReadonlyMap<string, string>,
+  nomePorOrganizacao: ReadonlyMap<string, string>,
+): string {
+  if (x.user_id) return emailPorId.get(x.user_id) ?? x.user_id
+  if (x.organizacao_id) return nomePorOrganizacao.get(x.organizacao_id) ?? x.organizacao_id
+  return 'Geral (sem organização)'
+}
+
 /** Busca por e-mail, sem diferenciar maiúsculas. */
 export function filtrarContas<T extends { email: string }>(contas: readonly T[], busca: string): T[] {
   const termo = busca.trim().toLowerCase()

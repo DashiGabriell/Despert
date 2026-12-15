@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout Pix — Despert</title>
+  <style>
+    :root {
+      --bg-canvas: #FAF8F5;
+      --bg-grid-dot: #DCD7CE;
+      --bg-panel: #FFFFFF;
+      --text-primary: #1A1A1A;
+      --text-secondary: #5C5852;
+      --stroke-color: #1E1E1E;
+      --stroke-width: 2px;
+      --font-sans: system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --node-blue-top: #D6E8FF;    --node-blue-left: #A8CEFF;    --node-blue-right: #7EAEF5;
+      --node-green-top: #D5F5E3;   --node-green-left: #A3E4C1;   --node-green-right: #74C99A;
+      --node-orange-top: #FDE2C4;  --node-orange-left: #F8C48B;  --node-orange-right: #E6A45E;
+      --node-purple-top: #E8DAEF;  --node-purple-left: #CFAFE0;  --node-purple-right: #B48BC9;
+      --node-neutral-top: #F2EFE9; --node-neutral-left: #DFDBD2; --node-neutral-right: #C4BEB3;
+
+      --flow-request: #2563EB;
+      --flow-response: #16A34A;
+      --flow-event: #D97706;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 22px 36px; }
+    header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; flex-wrap: wrap; }
+    .eyebrow { margin: 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--text-secondary); }
+    h1 { margin: 4px 0 0; font-size: 32px; line-height: 1.1; font-weight: 700; }
+    .deck { margin: 6px 0 0; max-width: 46ch; color: var(--text-secondary); font-size: 14px; }
+    .legend { display: flex; gap: 16px; padding-bottom: 4px; font-size: 12px; color: var(--text-secondary); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 22px; height: 3px; border-radius: 99px; }
+    .stage {
+      position: relative;
+      margin-top: 18px;
+      border: 1px solid #E6E1D8;
+      border-radius: 18px;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--bg-grid-dot) 1.15px, transparent 1.15px);
+      background-size: 22px 22px;
+    }
+    svg { display: block; width: 100%; height: auto; }
+    .node, .flow { transition: opacity 0.35s ease; }
+    .flow-run { stroke-dasharray: 7 9; animation: flow 0.8s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -32; } }
+    @media (prefers-reduced-motion: reduce) {
+      .flow-run { animation: none; }
+      .node, .flow { transition: none; }
+    }
+    .note {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: min(340px, calc(100% - 32px));
+      padding: 14px 16px 16px;
+      background: var(--bg-panel);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(30, 30, 30, 0.08);
+    }
+    .note .kicker { margin: 0; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+    .note h2 { margin: 4px 0 0; font-size: 16px; }
+    .note p { margin: 8px 0 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; color: var(--text-primary); }
+    @media (max-width: 720px) {
+      .note { position: static; width: auto; border-radius: 0; box-shadow: none; border-top: 1px solid #E6E1D8; }
+      .nav { margin-left: 0; }
+    }
+    .stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; }
+    .step {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 10px 4px 4px;
+      border: 0; border-radius: 999px;
+      background: transparent; color: var(--text-secondary);
+      font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .step .n {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: grid; place-items: center;
+      border: 1.5px solid var(--stroke-color);
+      font-variant-numeric: tabular-nums;
+    }
+    .step[aria-current="step"] { color: var(--text-primary); font-weight: 650; background: #fff; }
+    .step:focus-visible { outline: 2px solid var(--flow-request); outline-offset: 2px; }
+    .nav {
+      margin-left: auto; display: flex; gap: 8px;
+    }
+    button.ctrl {
+      border: 1.5px solid var(--stroke-color);
+      background: var(--bg-panel);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: inherit; font-size: 13px;
+      cursor: pointer;
+    }
+    button.ctrl:disabled { opacity: 0.4; cursor: default; }
+    button.ctrl[aria-pressed="true"] { background: #1A1A1A; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <p class="eyebrow">Despert · ADR-0010</p>
+        <h1>Checkout com Pix</h1>
+        <p class="deck">O Administrador pede a mensalidade. O Pix acontece no Asaas. O plano só muda quando o webhook confirma.</p>
+      </div>
+      <div class="legend" aria-label="Tipos de fluxo">
+        <span><i class="swatch" style="background: var(--flow-request)"></i> request</span>
+        <span><i class="swatch" style="background: var(--flow-response)"></i> response</span>
+        <span><i class="swatch" style="background: var(--flow-event)"></i> event</span>
+      </div>
+    </header>
+
+    <div class="stage">
+      <svg id="cena" role="img" aria-labelledby="nota-titulo"></svg>
+      <aside class="note" id="nota">
+        <p class="kicker" id="nota-kicker"></p>
+        <h2 id="nota-titulo"></h2>
+        <p id="nota-corpo"></p>
+      </aside>
+    </div>
+
+    <nav class="stepper" aria-label="Etapas do checkout">
+      <div id="passos" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+      <div class="nav">
+        <button type="button" class="ctrl" id="anterior">Anterior</button>
+        <button type="button" class="ctrl" id="proximo">Próximo</button>
+        <button type="button" class="ctrl" id="auto" aria-pressed="false">Auto-Play</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const XLINK_NS = "http://www.w3.org/1999/xlink";
+
+    const ISO = { originX: 640, originY: 210, tileW: 40, tileH: 20, zScale: 28 };
+
+    const NODES = [
+      { id: "escritorio", type: "platform", label: "", tone: "neutral", gx: 0.15, gy: 7.6, gz: 0, w: 2.45, d: 2.2, h: 0.15 },
+      { id: "cliente", type: "box", label: "Administrador", detail: "só este papel contrata", tone: "neutral", gx: 0.45, gy: 7.85, gz: 0.15, w: 1.85, d: 1.85, h: 1.15 },
+      { id: "gateway", type: "box", label: "API Gateway", detail: "preço no servidor", tone: "blue", gx: 3.15, gy: 5.15, gz: 0, w: 1.85, d: 1.85, h: 1.35 },
+      { id: "registro", type: "cylinder", label: "checkouts", detail: "uma linha por cobrança", tone: "blue", gx: 5.45, gy: 7.2, gz: 0, w: 1.15, d: 1.15, h: 1.05 },
+      { id: "asaas", type: "box", label: "Asaas", detail: "Pix na página hospedada", tone: "orange", gx: 5.85, gy: 2.45, gz: 0, w: 1.85, d: 1.85, h: 1.35 },
+      { id: "webhook", type: "box", label: "Webhook", detail: "CHECKOUT_PAID", tone: "purple", gx: 8.55, gy: -0.25, gz: 0, w: 1.85, d: 1.85, h: 1.35 },
+      { id: "acesso", type: "box", label: "Acesso", detail: "organização ativa", tone: "green", gx: 11.25, gy: -2.95, gz: 0, w: 1.85, d: 1.85, h: 1.5 }
+    ];
+
+    const EDGES = [
+      { id: "pedir", from: "cliente", to: "gateway", kind: "request", via: [] },
+      { id: "gravar", from: "gateway", to: "registro", kind: "request", via: [] },
+      { id: "criar", from: "gateway", to: "asaas", kind: "request", via: [] },
+      { id: "link", from: "asaas", to: "gateway", kind: "response", via: [{ gx: 7.55, gy: 11.6 }, { gx: 4.05, gy: 11.6 }] },
+      { id: "pix", from: "cliente", to: "asaas", kind: "event", via: [{ gx: 1.4, gy: 10.2 }, { gx: 6.7, gy: 10.2 }] },
+      { id: "voltar", from: "asaas", to: "cliente", kind: "response", via: [{ gx: 6.7, gy: 10.95 }, { gx: 1.4, gy: 10.95 }] },
+      { id: "pago", from: "asaas", to: "webhook", kind: "event", via: [] },
+      { id: "liberar", from: "webhook", to: "acesso", kind: "response", via: [] }
+    ];
+
+    const STEPS = [
+      {
+        id: 1,
+        title: "Visão geral",
+        subtitle: "Cinco elos, uma confirmação",
+        activeNodes: [],
+        dimmedNodes: [],
+        deepDiveNodes: [],
+        activeFlows: ["pedir", "criar", "pago", "liberar"],
+        note: "O Administrador pede a mensalidade no Despert. O Pix corre no Asaas, e o plano só muda quando chega o webhook CHECKOUT_PAID."
+      },
+      {
+        id: 2,
+        title: "O pedido",
+        subtitle: "O preço sai do servidor",
+        activeNodes: ["escritorio", "cliente", "gateway"],
+        dimmedNodes: [],
+        deepDiveNodes: ["cliente"],
+        activeFlows: ["pedir"],
+        note: "Em /checkout o Administrador escolhe o plano. O navegador chama asaas-checkout com a sessão; o valor cobrado não vem do browser."
+      },
+      {
+        id: 3,
+        title: "A cobrança",
+        subtitle: "Checkout hospedado",
+        activeNodes: ["gateway", "registro", "asaas"],
+        dimmedNodes: [],
+        deepDiveNodes: ["gateway", "registro"],
+        activeFlows: ["gravar", "criar", "link"],
+        note: "A função confere o Administrador, grava a linha em checkouts e abre o checkout no Asaas — Pix ou cartão, válido por 60 minutos."
+      },
+      {
+        id: 4,
+        title: "O Pix",
+        subtitle: "A volta do navegador não libera",
+        activeNodes: ["escritorio", "cliente", "asaas"],
+        dimmedNodes: [],
+        deepDiveNodes: ["asaas"],
+        activeFlows: ["pix", "voltar"],
+        note: "O Administrador paga na página do Asaas. O Despert não vê o Pix. O navegador cai em /checkout/retorno e a organização segue como estava."
+      },
+      {
+        id: 5,
+        title: "Acesso liberado",
+        subtitle: "pago até + 1 mês",
+        activeNodes: ["asaas", "webhook", "acesso"],
+        dimmedNodes: [],
+        deepDiveNodes: ["webhook", "acesso"],
+        activeFlows: ["pago", "liberar"],
+        note: "CHECKOUT_PAID entra com o token do Asaas. registrar_checkout_pago estende o pago até, grava o plano e marca a organização ativa — uma vez por evento."
+      }
+    ];
+
+    const porId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const svg = document.getElementById("cena");
+    let passo = 0;
+    let timer = null;
+
+    window.__erros = [];
+    window.addEventListener("error", (e) => window.__erros.push(String(e.message)));
+
+    function toIso(gx, gy, gz = 0) {
+      return {
+        x: ISO.originX + (gx - gy) * ISO.tileW,
+        y: ISO.originY + (gx + gy) * ISO.tileH - gz * ISO.zScale
+      };
+    }
+
+    function svgEl(name, attrs) {
+      const node = document.createElementNS(SVG_NS, name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+      return node;
+    }
+
+    function depthKey(n) {
+      return n.gx + n.gy + n.gz;
+    }
+
+    function face(parent, points, fill) {
+      parent.appendChild(svgEl("polygon", {
+        points: points.map((p) => `${p.x},${p.y}`).join(" "),
+        fill,
+        stroke: "var(--stroke-color)",
+        "stroke-width": "var(--stroke-width)",
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round"
+      }));
+    }
+
+    function renderBox(parent, node) {
+      const { gx, gy, gz, w, d, h, tone } = node;
+      const c = (dx, dy, dz) => toIso(gx + dx, gy + dy, gz + dz);
+      face(parent, [c(w, 0, 0), c(w, d, 0), c(w, d, h), c(w, 0, h)], `var(--node-${tone}-right)`);
+      face(parent, [c(0, d, 0), c(w, d, 0), c(w, d, h), c(0, d, h)], `var(--node-${tone}-left)`);
+      face(parent, [c(0, 0, h), c(w, 0, h), c(w, d, h), c(0, d, h)], `var(--node-${tone}-top)`);
+    }
+
+    function renderCylinder(parent, node) {
+      const { gx, gy, gz, w, h, tone } = node;
+      const rx = w * ISO.tileW;
+      const ry = w * ISO.tileH;
+      const top = toIso(gx + w / 2, gy + w / 2, gz + h);
+      const bot = toIso(gx + w / 2, gy + w / 2, gz);
+      const stroke = {
+        stroke: "var(--stroke-color)",
+        "stroke-width": "var(--stroke-width)",
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round"
+      };
+      // sweep 0 no arco de baixo: o arco de 180° com sweep 1 fecha para o lado errado.
+      const body = `M ${top.x - rx} ${top.y} L ${bot.x - rx} ${bot.y} A ${rx} ${ry} 0 0 0 ${bot.x + rx} ${bot.y} L ${top.x + rx} ${top.y} A ${rx} ${ry} 0 0 1 ${top.x - rx} ${top.y} Z`;
+      const right = `M ${top.x} ${top.y + ry} L ${bot.x} ${bot.y + ry} A ${rx} ${ry} 0 0 0 ${bot.x + rx} ${bot.y} L ${top.x + rx} ${top.y} A ${rx} ${ry} 0 0 1 ${top.x} ${top.y + ry} Z`;
+      parent.appendChild(svgEl("path", { d: body, fill: `var(--node-${tone}-left)`, ...stroke }));
+      parent.appendChild(svgEl("path", { d: right, fill: `var(--node-${tone}-right)` }));
+      parent.appendChild(svgEl("ellipse", {
+        cx: top.x, cy: top.y, rx, ry,
+        fill: `var(--node-${tone}-top)`,
+        ...stroke
+      }));
+    }
+
+    function labelAnchor(node) {
+      if (node.type === "cylinder") {
+        return toIso(node.gx + node.w / 2, node.gy + node.w / 2, node.gz + node.h);
+      }
+      if (node.type === "platform") {
+        const back = toIso(node.gx + node.w / 2, node.gy, node.gz + node.h);
+        return { x: back.x, y: back.y - 18 };
+      }
+      return toIso(node.gx + node.w / 2, node.gy + node.d / 2, node.gz + node.h);
+    }
+
+    function drawLabel(parent, node) {
+      if (!node.label) return;
+      const at = labelAnchor(node);
+      const text = svgEl("text", {
+        x: at.x,
+        y: at.y,
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        fill: "var(--text-primary)",
+        "font-family": "var(--font-sans)",
+        "font-size": node.type === "platform" ? 12 : 13,
+        "font-weight": 600
+      });
+      text.textContent = node.label;
+      parent.appendChild(text);
+      if (node.detail) {
+        const abaixo = node.type === "cylinder";
+        const base = at.y + node.h * ISO.zScale + node.w * ISO.tileH;
+        const pillY = abaixo ? base + 26 : at.y - 58;
+        const pill = svgEl("g", { class: "pill", "data-for": node.id });
+        const width = Math.max(84, node.detail.length * 6.6 + 22);
+        pill.appendChild(svgEl("line", {
+          x1: at.x, y1: abaixo ? base : at.y - 10, x2: at.x, y2: abaixo ? pillY - 11 : pillY + 11,
+          stroke: "var(--stroke-color)", "stroke-width": 1
+        }));
+        pill.appendChild(svgEl("rect", {
+          x: at.x - width / 2, y: pillY - 11, width, height: 22, rx: 11,
+          fill: "var(--bg-panel)", stroke: "var(--stroke-color)", "stroke-width": 1.5
+        }));
+        const t = svgEl("text", {
+          x: at.x, y: pillY,
+          "text-anchor": "middle", "dominant-baseline": "middle",
+          fill: "var(--text-primary)", "font-family": "var(--font-mono)", "font-size": 11
+        });
+        t.textContent = node.detail;
+        pill.appendChild(t);
+        pill.style.opacity = "0";
+        parent.appendChild(pill);
+      }
+    }
+
+    function renderNode(node) {
+      const g = svgEl("g", { class: "node", id: `node-${node.id}`, "data-id": node.id });
+      if (node.type === "cylinder") renderCylinder(g, node);
+      else renderBox(g, node);
+      drawLabel(g, node);
+      svg.appendChild(g);
+    }
+
+    function anchor(node) {
+      const gy = node.type === "cylinder" ? node.gy + node.w / 2 : node.gy + node.d / 2;
+      return { gx: node.gx + node.w / 2, gy, gz: 0 };
+    }
+
+    function route(from, to, via) {
+      const laneZ = Math.max(from.gz + from.h, to.gz + to.h) + 1.05;
+      const a = anchor(from);
+      const b = anchor(to);
+      const raw = [{ ...a, gz: laneZ }, ...via.map((p) => ({ gx: p.gx, gy: p.gy, gz: laneZ })), { ...b, gz: laneZ }];
+      const out = [raw[0]];
+      for (let i = 1; i < raw.length; i++) {
+        const prev = out[out.length - 1];
+        const next = raw[i];
+        if (prev.gx !== next.gx && prev.gy !== next.gy) out.push({ gx: next.gx, gy: prev.gy, gz: laneZ });
+        out.push(next);
+      }
+      return out;
+    }
+
+    function renderFlows() {
+      for (const edge of EDGES) {
+        const points = route(porId[edge.from], porId[edge.to], edge.via);
+        const d = points.map((p, i) => {
+          const s = toIso(p.gx, p.gy, p.gz);
+          return `${i === 0 ? "M" : "L"} ${s.x} ${s.y}`;
+        }).join(" ");
+        const g = svgEl("g", { class: "flow", id: `flow-${edge.id}`, "data-kind": edge.kind });
+        g.appendChild(svgEl("path", {
+          id: edge.id,
+          d,
+          fill: "none",
+          stroke: `var(--flow-${edge.kind})`,
+          "stroke-width": 2.5,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }));
+        svg.appendChild(g);
+      }
+    }
+
+    function opacidade(listaAtiva, listaDim, id) {
+      if (listaDim.includes(id)) return 0.25;
+      if (listaAtiva.length === 0) return 1;
+      return listaAtiva.includes(id) ? 1 : 0.25;
+    }
+
+    function ligarParticula(edge) {
+      const g = document.getElementById(`flow-${edge.id}`);
+      const circle = svgEl("circle", { r: 4, fill: `var(--flow-${edge.kind})` });
+      const motion = svgEl("animateMotion", { dur: "2s", repeatCount: "indefinite" });
+      const mpath = svgEl("mpath", {});
+      mpath.setAttribute("href", `#${edge.id}`);
+      mpath.setAttributeNS(XLINK_NS, "href", `#${edge.id}`);
+      motion.appendChild(mpath);
+      circle.appendChild(motion);
+      g.appendChild(circle);
+    }
+
+    function goToStep(index) {
+      passo = Math.max(0, Math.min(STEPS.length - 1, index));
+      const step = STEPS[passo];
+      for (const node of NODES) {
+        const g = document.getElementById(`node-${node.id}`);
+        g.style.opacity = String(opacidade(step.activeNodes, step.dimmedNodes, node.id));
+        const pill = g.querySelector(".pill");
+        if (pill) pill.style.opacity = step.deepDiveNodes.includes(node.id) ? "1" : "0";
+      }
+      for (const edge of EDGES) {
+        const g = document.getElementById(`flow-${edge.id}`);
+        const ativo = step.activeFlows.includes(edge.id);
+        g.style.opacity = String(opacidade(step.activeFlows, [], edge.id));
+        g.querySelector("path").classList.toggle("flow-run", ativo);
+        g.querySelectorAll("circle").forEach((c) => c.remove());
+        if (ativo) ligarParticula(edge);
+      }
+      document.getElementById("nota-kicker").textContent = `${String(step.id).padStart(2, "0")}  ·  ${step.subtitle}`;
+      document.getElementById("nota-titulo").textContent = step.title;
+      document.getElementById("nota-corpo").textContent = step.note;
+      document.querySelectorAll(".step").forEach((btn, i) => {
+        if (i === passo) btn.setAttribute("aria-current", "step");
+        else btn.removeAttribute("aria-current");
+      });
+      document.getElementById("anterior").disabled = passo === 0;
+      document.getElementById("proximo").disabled = passo === STEPS.length - 1;
+    }
+
+    function fitScene() {
+      const box = svg.getBBox();
+      const pad = 36;
+      const reservaBaixo = 168;
+      const w = Math.max(1000, box.width + pad * 2);
+      const h = Math.max(560, box.height + pad * 2 + reservaBaixo);
+      const x = box.x - (w - box.width) / 2;
+      const y = box.y - pad;
+      svg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+    }
+
+    function montarPassos() {
+      const host = document.getElementById("passos");
+      STEPS.forEach((step, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "step";
+        btn.innerHTML = `<span class="n">${step.id}</span>${step.title}`;
+        btn.addEventListener("click", () => { pausar(); goToStep(i); });
+        host.appendChild(btn);
+      });
+    }
+
+    function pausar() {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+      const auto = document.getElementById("auto");
+      auto.setAttribute("aria-pressed", "false");
+      auto.textContent = "Auto-Play";
+    }
+
+    function renderScene() {
+      svg.replaceChildren();
+      const ordem = [...NODES].sort((a, b) => depthKey(a) - depthKey(b));
+      for (const node of ordem) renderNode(node);
+      renderFlows();
+      fitScene();
+      montarPassos();
+      goToStep(0);
+    }
+
+    document.getElementById("anterior").addEventListener("click", () => { pausar(); goToStep(passo - 1); });
+    document.getElementById("proximo").addEventListener("click", () => { pausar(); goToStep(passo + 1); });
+    document.getElementById("auto").addEventListener("click", () => {
+      if (timer) { pausar(); return; }
+      const auto = document.getElementById("auto");
+      auto.setAttribute("aria-pressed", "true");
+      auto.textContent = "Pausar";
+      timer = setInterval(() => {
+        if (passo === STEPS.length - 1) pausar();
+        else goToStep(passo + 1);
+      }, 3000);
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      pausar();
+      goToStep(passo + (e.key === "ArrowRight" ? 1 : -1));
+    });
+
+    renderScene();
+  </script>
+</body>
+</html>

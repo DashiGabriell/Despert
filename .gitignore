@@ -45,13 +45,12 @@ Thumbs.db
 .claude/
 .cursor/
 
-# Mídia: renders e arquivos pesados ficam fora do Git
-media/**/out/
+# Mídia: a pasta media/ inteira fica fora do Git (renders, áudio, capturas e peças pesadas)
+media/
 *.mp4
 *.mov
 *.mp3
 *.wav
-media/**/.hyperframes/
-media/**/.thumbnails/
-media/**/.waveform-cache/
-media/**/debug.log
+
+# CLI do Supabase (projeto vinculado, versão da CLI)
+supabase/.temp/

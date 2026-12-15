@@ -43,19 +43,11 @@ import {
   validarCarencia,
   type Carencia,
   type CamposAjustes,
-  type Etapa,
 } from '../../domain/planos'
 import { validarNovaConta } from '../../domain/validacao'
 import type { OrganizacaoAdmin, Plano, RotuloOrganizacao, SituacaoOrganizacao } from '../../lib/database.types'
 import { mensagemDeErro, useToast } from '../../lib/toast-context'
-
-const ROTULO_ETAPA: Record<Etapa, [string, string]> = {
-  teste: ['Em teste', 'ds-badge-coin'],
-  ativa: ['Ativa', 'ds-badge-success'],
-  aviso: ['Carência: aviso', 'ds-badge-warning'],
-  leitura: ['Carência: somente leitura', 'ds-badge-destructive'],
-  suspensa: ['Suspensa', 'ds-badge-secondary'],
-}
+import { ROTULO_ETAPA } from './etapas'
 
 const ROTULO_TIPO: Record<RotuloOrganizacao, string> = {
   escritorio: 'Escritório',

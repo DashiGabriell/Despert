@@ -1,0 +1,115 @@
+{
+  "name": "Despert - Registro de falhas do robô",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Despert - Registro de falhas do robô\n\nQuando o fluxo do robô **para por erro** em qualquer nó (um erro de código, o n8n sem memória, um nó sem credencial), esta rotina grava a falha em **Execuções** no painel dev (`/dashitecnology/execucoes`), como \"Geral\".\n\n**Como ligar:**\n1. Credencial **Supabase API** (a mesma do robô) no nó HTTP.\n2. Ative este fluxo.\n3. No fluxo **Monitor de Prazos**: ⋯ → *Settings* → **Error workflow** → escolha este.\n\nNão ligue ao fluxo de convites: ele roda a cada 5 minutos e uma falha repetida lotaria o painel.\n\nNão manda e-mail: o robô já avisa o suporte nas falhas gerais. Se o Supabase recusar a chave (401), a falha não pode ser gravada; nesse caso valem o e-mail do robô e o alerta de robô parado na Visão geral.",
+        "height": 340,
+        "width": 520
+      },
+      "id": "0c5c7ed9-ac60-445c-8911-b40fc10da5af",
+      "name": "Notas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d63b18d2-0a3a-4e27-a5b9-dde1c3f804d6",
+      "name": "Erro no robô",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Uma linha de falha para o painel dev. A URL do projeto não é segredo (detalhes em n8n/README.md).\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\nconst e = $input.first().json || {};\nconst ex = e.execution || {};\nconst erro = ex.error || {};\nconst modo = { trigger: 'agendado', webhook: 'site', manual: 'manual' }[ex.mode] || 'n8n';\nconst onde = ex.lastNodeExecuted ? 'no nó \"' + ex.lastNodeExecuted + '\"' : 'antes de rodar um nó';\nconst mensagem = [erro.message, erro.description].filter(Boolean).join(' - ') || 'sem mensagem';\nconst detalhe = 'FALHA NÃO TRATADA: o fluxo \"' + ((e.workflow || {}).name || '?') + '\" parou ' + onde\n  + ' (execução ' + (ex.id || '?') + '). ' + mensagem;\nreturn [{ json: { supabase_url: SUPABASE_URL.replace(/\\/+$/, ''), origem: modo, detalhe: detalhe.slice(0, 2000) } }];"
+      },
+      "id": "b1fbe371-e94f-48a4-8966-1cf924ed5e2a",
+      "name": "Montar Falha",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.supabase_url }}/rest/v1/rpc/robo_registrar_falha",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ origem: $json.origem, detalhe: $json.detalhe }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "16ad9e67-448a-431d-b43d-fecf58699f80",
+      "name": "Registrar Falha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Erro no robô": {
+      "main": [
+        [
+          {
+            "node": "Montar Falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Falha": {
+      "main": [
+        [
+          {
+            "node": "Registrar Falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "tags": []
+}

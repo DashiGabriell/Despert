@@ -1,0 +1,282 @@
+{
+  "name": "Despert - Alerta no Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Despert - Alerta no Telegram\n\nDe segunda a sexta, às 7h30 (Brasília), manda a cada Telegram ligado os prazos vencidos (até 30 dias), os que vencem hoje, os urgentes (até 3 dias) e os para conferir. Quem não tem nada disso não recebe mensagem (ADR-0012).\n\n1. Credencial **Supabase API** DESPERT em **Ler Alertas** e **Desligar Chat**; **Telegram API** (o mesmo bot) em **Enviar Alerta**.\n2. No nó **Configurar**, confira `URL_SITE`.\n3. Ative o fluxo.",
+        "height": 340,
+        "width": 620,
+        "color": 4
+      },
+      "id": "d2e7ab04-ed46-5f7c-bb34-f49f5e409005",
+      "name": "Notas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        -440
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "372f544f-d3e2-57a5-9390-e31e1db9dbb4",
+      "name": "Executar manualmente",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "c194d0a1-a48b-55d7-b79c-d7c87dbe3767",
+      "name": "Dias úteis às 7h30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Endereços desta instalação (detalhes em n8n/README.md).\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\n// Endereço público do site, de onde sai o link \"Abrir os prazos\":\nconst URL_SITE = 'https://despert-tau.vercel.app';\n\nreturn [{ json: { supabase_url: SUPABASE_URL.replace(/\\/+$/, ''), site: URL_SITE.replace(/\\/+$/, '') } }];"
+      },
+      "id": "6287940e-76c8-58e3-94f9-0004418fdbb7",
+      "name": "Configurar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_alertas_telegram",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "c452d028-d9f0-5a14-9420-2674af5b1479",
+      "name": "Ler Alertas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Uma mensagem por Telegram ligado. O banco (robo_alertas_telegram) já decidiu quem recebe e o quê;\n// aqui só se escreve o texto (HTML do Telegram: só <b>, <i>, <a>; o resto vai escapado).\nconst { site } = $('Configurar').first().json;\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst dia = iso => { if (!iso) return 'sem data'; const [a, m, d] = String(iso).slice(0, 10).split('-'); return d + '/' + m + '/' + a; };\nconst conta = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);\nconst GRUPOS = [\n  ['vencidos', n => conta(n, 'prazo vencido', 'prazos vencidos')],\n  ['hoje', n => conta(n, 'vence hoje', 'vencem hoje')],\n  ['urgentes', n => conta(n, 'vence em até 3 dias', 'vencem em até 3 dias')],\n  ['conferir', n => conta(n, 'para conferir', 'para conferir')],\n];\n\nconst saida = [];\nfor (const item of $input.all()) {\n  const lista = Array.isArray(item.json) ? item.json : [item.json];\n  for (const a of lista) {\n    if (!a || !a.chat_id) continue;\n    const linhas = [\n      '<b>Despert</b> · ' + esc(a.organizacao || 'Monitor de prazos'),\n      a.escopo === 'todos' ? '<i>Todos os prazos da organização</i>' : '<i>Seus prazos</i>',\n      '',\n    ];\n    for (const [grupo, titulo] of GRUPOS) {\n      const l = a[grupo] || { total: 0, itens: [] };\n      const itens = l.itens || [];\n      if (!l.total) continue;\n      linhas.push('<b>' + esc(titulo(l.total)) + '</b>');\n      for (const p of itens) {\n        linhas.push('• ' + esc(p.processo || 'sem número') + (p.tribunal ? ' · ' + esc(p.tribunal) : '') + ' · ' + dia(p.vencimento));\n      }\n      if (l.total > itens.length) linhas.push('… e mais ' + (l.total - itens.length));\n      linhas.push('');\n    }\n    linhas.push('<a href=\"' + esc(site + '/prazos') + '\">Abrir os prazos no Despert</a>');\n    saida.push({ json: { chat: a.chat_id, texto: linhas.join('\\n') } });\n  }\n}\nreturn saida;"
+      },
+      "id": "bf71b3eb-85e4-59f8-bee9-6dc4a010c967",
+      "name": "Montar Mensagens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "b9a50f30-82b6-5133-a407-55f3e6bfa4bc",
+      "name": "Enviar Alerta",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        100
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// O Telegram recusa a mensagem quando a pessoa bloqueou o bot ou apagou a conta (403), ou o chat\n// sumiu (400 chat not found): esse chat sai de telegram_vinculos. Outras falhas tentam de novo amanhã.\nconst enviados = $('Montar Mensagens').all();\nreturn $input.all()\n  .map((item, i) => {\n    if (!item.json.error || !enviados[i]) return null;\n    const detalhe = JSON.stringify(item.json.error);\n    return /403|blocked|deactivated|chat not found/i.test(detalhe) ? { json: { chat: enviados[i].json.chat } } : null;\n  })\n  .filter(Boolean);"
+      },
+      "id": "ddc437ff-bb34-52c0-bff7-7c10136c6703",
+      "name": "Bloqueados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_telegram_desvincular",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat: $json.chat }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "bb3dd538-f126-591b-bf36-51a68919a0e4",
+      "name": "Desligar Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Executar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dias úteis às 7h30": {
+      "main": [
+        [
+          {
+            "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configurar": {
+      "main": [
+        [
+          {
+            "node": "Ler Alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler Alertas": {
+      "main": [
+        [
+          {
+            "node": "Montar Mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Mensagens": {
+      "main": [
+        [
+          {
+            "node": "Enviar Alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Alerta": {
+      "main": [
+        [
+          {
+            "node": "Bloqueados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bloqueados": {
+      "main": [
+        [
+          {
+            "node": "Desligar Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "none"
+  }
+}

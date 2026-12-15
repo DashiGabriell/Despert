@@ -1,108 +1,186 @@
 {
-  "name": "Despert - Monitor de Prazos (DJEN) por organização",
   "nodes": [
     {
       "parameters": {
-        "content": "## Despert - Monitor de Prazos (DJEN) por organização\n\n**Antes de ativar** (detalhes em `n8n/README.md`):\n1. Credencial **Supabase** (Host = URL do projeto, Service Role Secret = chave `service_role`) nos nós HTTP do Supabase.\n2. Credencial **Gmail** (OAuth2) nos dois nós de e-mail.\n3. No nó **Configurar**, confira `SUPABASE_URL` e troque `EMAIL_SUPORTE`.\n4. Ative o fluxo e cole a **Production URL** do nó \"Disparo pelo Site\" em `/dashitecnology/n8n` no site.\n\nSeg. a sex. às 07:00 todas as organizações; às 12:00 só as com 2 buscas no plano. \"Buscar agora\" processa só a organização do token, se o site registrou o disparo.\n\n**Atenção:** vencimentos são ESTIMADOS (dias úteis do CPC). Sempre confira no processo.",
-        "height": 480,
-        "width": 640,
-        "color": 4
-      },
-      "id": "85348e23-1112-4417-a76f-4bd531441e3c",
-      "name": "Notas",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -320,
-        -560
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "57cdb37e-aa7a-44bb-829e-cfd58a5b1961",
-      "name": "Executar manualmente",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        -100
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 7 * * 1-5"
-            }
-          ]
-        }
-      },
-      "id": "212f75df-810c-4cb3-87f3-fb50212775f3",
-      "name": "Dia útil 07:00",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        100
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 12 * * 1-5"
-            }
-          ]
-        }
-      },
-      "id": "5511bb3c-7d95-4c90-afd4-de18060e88ca",
-      "name": "Dia útil 12:00",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "path": "monitor-prazos",
-        "responseMode": "onReceived",
+        "sendTo": "={{ $('Falha Geral').first().json.suporte }}",
+        "subject": "={{ $('Falha Geral').first().json.assunto }}",
+        "message": "={{ $('Falha Geral').first().json.html }}",
         "options": {
-          "allowedOrigins": "*"
+          "appendAttribution": false
         }
       },
-      "id": "0566cec5-3a10-4845-a68a-1b32020b2671",
-      "name": "Disparo pelo Site",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "id": "c8587c9b-3a40-4537-a3ae-5af45997828c",
+      "name": "E-mail de Falha Geral",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
-        0,
-        500
+        15600,
+        3076
       ],
-      "webhookId": "4bf22eaa-c717-429f-863a-c385b6e8a542"
+      "executeOnce": true,
+      "webhookId": "a0348662-22aa-4c5b-b50d-dd21e7ff5884",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OLa6lIWl4HCeJMEE",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Endereços desta instalação (detalhes em n8n/README.md). A URL do projeto não é segredo;\n// a chave service_role fica só na credencial \"Supabase\".\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\n// Quem recebe os avisos de falha de qualquer organização:\nconst EMAIL_SUPORTE = 'dashicorporate@gmail.com';\n\nfunction rodou(nome) {\n  try { return $(nome).isExecuted; } catch (e) { return false; }\n}\n\nlet origem = 'manual';\nlet turno = null;\nlet token = null;\nif (rodou('Disparo pelo Site')) {\n  origem = 'site';\n  // O site manda o token no cabeçalho X-Despert-Token (fora da URL, que vai para logs). A query string\n  // fica só como compatibilidade com quem ainda não atualizou o site: remova quando não houver mais.\n  const entrada = $('Disparo pelo Site').first().json || {};\n  token = String((entrada.headers || {})['x-despert-token'] || (entrada.query || {}).token || '').replace(/[^A-Za-z0-9]/g, '');\n  if (!token) return [];\n} else if (rodou('Dia útil 12:00')) {\n  origem = 'agendado';\n  turno = '12';\n} else if (rodou('Dia útil 07:00')) {\n  origem = 'agendado';\n  turno = '07';\n}\nreturn [{ json: { supabase_url: SUPABASE_URL.replace(/\\/+$/, ''), suporte: EMAIL_SUPORTE, origem, turno, token } }];"
+        "jsCode": "// Montar Lote falhou depois das 3 tentativas: o robô não sabe quais organizações processar,\n// então a falha não tem organização. Grava em Execuções (nó seguinte) e avisa o suporte.\nconst cfg = $('Configurar').first().json;\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst erro = $input.first().json.error || $input.first().json || {};\nconst mensagem = [erro.message, erro.description].filter(Boolean).join(' - ') || JSON.stringify(erro).slice(0, 500);\nconst quando = DateTime.now().setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy HH:mm');\nconst rodada = cfg.origem === 'agendado' ? 'agendada das ' + cfg.turno + ':00' : cfg.origem === 'site' ? 'do Buscar agora' : 'manual';\nconst dica = /401|invalid api key|unauthorized/i.test(mensagem)\n  ? '<p><b>401 / Invalid API key:</b> a chave da credencial <b>Supabase API</b> do n8n está errada ou incompleta. '\n    + 'Copie de novo a chave secreta em Supabase → Project Settings → API Keys e cole sem espaços.</p>'\n  : '';\nconst suporteValido = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.suporte || '') && !String(cfg.suporte).includes('troque-este-endereco');\nreturn [{ json: {\n  origem: cfg.origem,\n  detalhe: ('FALHA GERAL: o nó Montar Lote falhou após 3 tentativas e nenhuma organização foi consultada. ' + mensagem).slice(0, 2000),\n  // O Buscar agora já mostra o erro a quem clicou; não manda um e-mail por clique.\n  enviar_email: cfg.origem !== 'site' && suporteValido,\n  suporte: cfg.suporte,\n  assunto: '[Prazos] FALHA GERAL do robô - nenhuma organização foi consultada',\n  html: '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">'\n    + '<h2>O robô não conseguiu montar o lote</h2>'\n    + '<p>Rodada ' + esc(rodada) + ' de ' + esc(quando) + ': o nó <b>Montar Lote</b> falhou depois de 3 tentativas. '\n    + 'Nenhuma organização foi consultada.</p>'\n    + '<p><b>Erro:</b> <code>' + esc(mensagem) + '</code></p>' + dica\n    + '<p style=\"color:#777;font-size:12px\">A falha também fica em Execuções no painel dev, se o banco estiver acessível. Confira Executions no n8n.</p></div>',\n} }];"
       },
-      "id": "b92de4e3-e83c-4335-b0f3-8cf45a5a85d9",
-      "name": "Configurar",
+      "id": "e33fcfde-2e2b-4d25-b67c-1817ede88286",
+      "name": "Falha Geral",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        200
+        14880,
+        3076
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Montar E-mails').first().json.suporte }}",
+        "subject": "={{ $('Montar E-mails').first().json.assunto_suporte }}",
+        "message": "={{ $('Montar E-mails').first().json.html_suporte }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b62afa98-84da-4462-a995-1a760b5ce1dc",
+      "name": "E-mail ao Suporte",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        17760,
+        2816
+      ],
+      "executeOnce": true,
+      "webhookId": "8fb9105c-71b4-4755-9131-5f33e0267192",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OLa6lIWl4HCeJMEE",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "afa7a267-d489-4179-b171-59e589cef851",
+              "leftValue": "={{ $('Montar E-mails').first().json.avisar_suporte }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f45dfc9b-0eac-48fa-a6f0-b7b637f72fc9",
+      "name": "Avisar suporte?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        17520,
+        2912
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.assunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "198a28f2-4208-4d53-8356-63cea9d71966",
+      "name": "Enviar Resumo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        17280,
+        2816
+      ],
+      "webhookId": "28d522b3-0eb5-4e06-9278-8a2f52cbafbe",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OLa6lIWl4HCeJMEE",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "693d7c8c-f69c-4c58-a78e-fce7302e7014",
+              "leftValue": "={{ $json._nenhum !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e4d10479-5857-495b-8b09-aee9edf5bdb7",
+      "name": "Tem destinatário?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        17040,
+        2912
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Um e-mail por membro, com a janela de alerta e a preferência (\"meus\" ou \"todos\") de cada um.\n// Buscar agora: só quem clicou. Turno das 12:00: só quem tem publicação nova.\nconst org = $('Uma organização por vez').first().json;\nconst cfg = $('Configurar').first().json;\nconst resultado = $('Resultado').first().json;\n// Lê o nó Concluir Execução (e não o item de entrada): se ele falhou, o desvio de registro passa pelo meio.\nconst resposta = $('Concluir Execução').first().json || {};\nconst TZ = 'America/Sao_Paulo';\nconst hoje = DateTime.now().setZone(TZ).startOf('day');\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst br = iso => (iso ? DateTime.fromISO(String(iso).slice(0, 10)).toFormat('dd/MM/yyyy') : '-');\nconst mensagem = e => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'erro desconhecido');\n\nconst problemas = resultado.detalhe ? [resultado.detalhe] : [];\nif (resposta.error) problemas.push('Erro ao registrar a execução: ' + mensagem(resposta.error));\nconst falhou = resultado.falhou || Boolean(resposta.error);\nconst suporteValido = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.suporte) && !cfg.suporte.includes('troque-este-endereco');\nconst suporte = {\n  avisar_suporte: falhou && suporteValido,\n  suporte: cfg.suporte,\n  assunto_suporte: '[Despert] Falha na execução de ' + org.nome + ' (' + org.origem + ')',\n  html_suporte: '<p>Execução do robô falhou para a organização <b>' + esc(org.nome) + '</b> (' + esc(org.organizacao_id) + ').</p>'\n    + '<pre style=\"white-space:pre-wrap\">' + esc(problemas.join('\\n').slice(0, 4000)) + '</pre>',\n};\n\nlet destinatarios = Array.isArray(resposta.destinatarios) ? resposta.destinatarios : [];\nif (org.origem === 'site') destinatarios = destinatarios.filter(d => d.user_id === org.autor);\nif (cfg.turno === '12') destinatarios = destinatarios.filter(d => (d.novas || []).length > 0);\n\nfunction situacao(d) {\n  if (d < 0) return '<b style=\"color:#b00020\">VENCIDO há ' + -d + ' dia(s)</b>';\n  if (d === 0) return '<b style=\"color:#b00020\">VENCE HOJE</b>';\n  if (d === 1) return '<b style=\"color:#d35400\">Vence amanhã</b>';\n  return 'Em ' + d + ' dias';\n}\nconst TH = 'style=\"text-align:left;padding:6px;border-bottom:2px solid #333;background:#f2f2f2\"';\nconst TD = 'style=\"padding:6px;border-bottom:1px solid #ddd;vertical-align:top\"';\nconst link = r => (r.link ? '<a href=\"' + esc(r.link) + '\">abrir</a>' : '');\nconst cnj = n => { const d = String(n ?? '').replace(/\\D/g, ''); return d.length === 20 ? d.replace(/^(\\d{7})(\\d{2})(\\d{4})(\\d)(\\d{2})(\\d{4})$/, '$1-$2.$3.$4.$5.$6') : String(n ?? ''); };\nconst tabela = (cabecalho, linhas) =>\n  '<table style=\"border-collapse:collapse;width:100%\"><tr>' + cabecalho.map(h => '<th ' + TH + '>' + h + '</th>').join('') + '</tr>' +\n  linhas.map(cols => '<tr>' + cols.map(c => '<td ' + TD + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';\n\nfunction avisoDaEtapa(d) {\n  if (d.papel !== 'administrador') return '';\n  if (resposta.etapa === 'aviso') {\n    return '<div style=\"border:1px solid #d35400;background:#fff4e5;padding:10px;margin-bottom:16px\">'\n      + '<b>O pagamento do Despert está vencido.</b> A partir de ' + esc(br(resposta.leitura_em))\n      + ' a organização fica em somente leitura, e em ' + esc(br(resposta.suspensa_em))\n      + ' o robô para de buscar. Fale com o suporte para regularizar.</div>';\n  }\n  if (resposta.etapa === 'leitura') {\n    return '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b>Organização em somente leitura.</b> O robô continua buscando até ' + esc(br(resposta.suspensa_em))\n      + '. Fale com o suporte para reativar.</div>';\n  }\n  return '';\n}\n\nconst itens = destinatarios.map(d => {\n  const janela = Number(d.dias_alerta) || 7;\n  const alertas = (d.alertas || [])\n    .map(r => ({ ...r, _dias: Math.round(DateTime.fromISO(String(r.vencimento).slice(0, 10), { zone: TZ }).diff(hoje, 'days').days) }))\n    .sort((a, b) => a._dias - b._dias);\n  const novas = falhou && !(d.novas || []).length ? [] : (d.novas || []);\n  const meus = d.escopo === 'meus';\n\n  let html = '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">';\n  html += '<h2>Despert - ' + esc(resposta.organizacao || org.nome) + ' - ' + hoje.toFormat('dd/MM/yyyy') + '</h2>';\n  html += avisoDaEtapa(d);\n  if (falhou) {\n    html += '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b style=\"color:#b00020\">Não foi possível concluir a consulta ao Diário (DJEN).</b> '\n      + 'Verifique as publicações manualmente hoje em <a href=\"https://comunica.pje.jus.br/\">comunica.pje.jus.br</a>.'\n      + '<pre style=\"white-space:pre-wrap;font-size:12px\">' + esc(problemas.join('\\n').slice(0, 2000)) + '</pre></div>';\n  }\n  if (!alertas.length && !novas.length) {\n    html += '<p>Nenhum prazo ' + (meus ? 'seu ' : '') + 'em alerta nos próximos ' + janela + ' dias e nenhuma publicação nova no Diário.</p>';\n  } else {\n    html += '<h3>Prazos ' + (meus ? 'seus ' : '') + 'em alerta (próximos ' + janela + ' dias e vencidos não cumpridos)</h3>';\n    html += alertas.length\n      ? tabela(['Situação', 'Vencimento', 'Processo', 'Tribunal', 'Tipo', 'Responsável', 'Link'],\n          alertas.map(r => [situacao(r._dias), esc(br(r.vencimento)), esc(r.processo), esc(r.tribunal), esc(r.tipo), esc(r.responsavel), link(r)]))\n      : '<p>Nenhum prazo pendente nessa janela.</p>';\n    html += '<h3>Novas publicações no DJEN (' + novas.length + ')</h3>';\n    html += novas.length\n      ? tabela(['Vencimento', 'Prazo', 'Processo', 'Tribunal / Órgão', 'Tipo', 'Responsável', 'Trecho', 'Link'],\n          novas.map(r => [\n            '<b>' + esc(br(r.vencimento)) + '</b>',\n            esc(r.prazo_dias) + ' dias<br><small>' + esc(r.origem_prazo) + '</small>',\n            esc(r.processo),\n            esc(r.tribunal) + '<br><small>' + esc(r.orgao) + '</small>',\n            esc(r.tipo),\n            esc(r.responsavel),\n            '<small>' + esc(r.trecho) + '...</small>',\n            link(r),\n          ]))\n      : '<p>Nenhuma publicação nova desde a última verificação.</p>';\n  }\n  const parados = d.parados || {};\n  const listaParados = Array.isArray(parados.itens) ? parados.itens : [];\n  if (cfg.turno !== '12' && listaParados.length) {\n    const totalParados = Number(parados.total) || listaParados.length;\n    html += '<h3>Processos sem publicação há mais de ' + esc(parados.minimo || 30) + ' dias (' + totalParados + ')</h3>';\n    html += tabela(['Processo', 'Tribunal', 'Última publicação', 'Sem publicação há'],\n      listaParados.map(r => [esc(cnj(r.processo)), esc(r.tribunal), esc(br(r.ultima)), esc(r.dias) + ' dias']));\n    html += '<p style=\"color:#777;font-size:12px\">'\n      + (totalParados > listaParados.length ? 'Mostrando os ' + listaParados.length + ' mais parados. ' : '')\n      + 'Conta só publicações do DJEN, em dias corridos: andamentos que não geram publicação no Diário não aparecem aqui. '\n      + 'Para tirar da lista um processo encerrado, arquive os prazos dele no painel.</p>';\n  }\n  html += '<p style=\"color:#777;font-size:12px;margin-top:24px\">Vencimentos estimados automaticamente em dias úteis (CPC arts. 219, 220 e 224; Lei 11.419/2006, art. 4º). '\n    + 'A conferência no processo e o cumprimento do prazo são de responsabilidade do advogado. Marque o prazo como cumprido no painel para tirá-lo dos alertas. '\n    + (meus ? 'Você recebe só os seus prazos; mude em Configurações.' : 'Você recebe os prazos de toda a organização; mude em Configurações.')\n    + '</p></div>';\n\n  const assunto = (falhou ? '[Prazos] FALHA na consulta ao Diário - verifique manualmente' : '[Prazos] '\n    + (novas.length ? novas.length + ' nova(s) publicação(ões)' : 'Sem novas publicações'))\n    + (alertas.length ? ' | ' + alertas.length + ' prazo(s) em alerta' : '')\n    + (d.papel === 'administrador' && ['aviso', 'leitura'].includes(resposta.etapa) ? ' | Pagamento vencido' : '');\n\n  return { json: { email: d.email, assunto, html, ...suporte } };\n});\n\nreturn itens.length ? itens : [{ json: { _nenhum: true, ...suporte } }];"
+      },
+      "id": "76aa7f77-9baa-4037-9907-0e5ccb70b999",
+      "name": "Montar E-mails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16800,
+        2912
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_lote",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_concluir",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -116,60 +194,95 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ origem: $json.origem, turno: $json.turno, token: $json.token }) }}",
+        "jsonBody": "={{ JSON.stringify($json) }}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "4c9aaa65-d3a6-4887-a5a9-553adbcc3331",
-      "name": "Montar Lote",
+      "id": "0a387999-0dc3-432c-bb21-a8a91eb6764b",
+      "name": "Concluir Execução",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
-        200
+        16560,
+        2912
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Uma linha por organização devolvida por robo_lote (o banco já decidiu quem entra).\nconst saida = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const lista = Array.isArray(j) ? j : [j];\n  for (const o of lista) if (o && o.organizacao_id) saida.push({ json: o });\n}\nreturn saida;"
+        "jsCode": "const org = $('Uma organização por vez').first().json;\nconst { publicacoes, falhas } = $('Processar Publicações').first().json;\nconst gravacao = $input.first().json || {};\nconst mensagem = e => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'erro desconhecido');\nconst erro = gravacao.error ? mensagem(gravacao.error) : null;\nconst problemas = [...falhas, ...(erro ? ['Erro ao gravar prazos: ' + erro] : [])];\nreturn [{ json: {\n  org: org.organizacao_id,\n  origem: org.origem,\n  autor: org.autor || null,\n  encontradas: publicacoes.length,\n  novas: erro ? [] : (gravacao.ids || []),\n  falhou: problemas.length > 0,\n  detalhe: problemas.length ? problemas.join(' | ').slice(0, 2000) : null,\n} }];"
       },
-      "id": "7ed0e472-eeae-4cf7-b903-525ab5dd99a3",
-      "name": "Organizações",
+      "id": "c387dd94-8495-4c8c-91b8-d9ce19646845",
+      "name": "Resultado",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
-        200
+        16320,
+        2912
       ]
     },
     {
       "parameters": {
-        "options": {}
+        "method": "POST",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_gravar_prazos",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ org: $json.organizacao_id, publicacoes: $json.publicacoes }) }}",
+        "options": {
+          "timeout": 60000
+        }
       },
-      "id": "be345eb8-36c5-4ec7-a039-cf0c15b1ce92",
-      "name": "Uma organização por vez",
-      "type": "n8n-nodes-base.splitInBatches",
-      "typeVersion": 3,
+      "id": "ab3f204c-ea98-4269-921c-eea70ed23efe",
+      "name": "Gravar Prazos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        960,
-        200
-      ]
+        16080,
+        2912
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const org = $input.first().json;\nconst hoje = DateTime.now().setZone('America/Sao_Paulo');\nconst retroativos = Math.min(30, Math.max(1, Number(org.dias_retroativos) || 5));\nconst base = {\n  dataDisponibilizacaoInicio: hoje.minus({ days: retroativos }).toISODate(),\n  dataDisponibilizacaoFim: hoje.toISODate(),\n  itensPorPagina: 100,\n};\nconst consultas = [];\nfor (const m of org.monitoramentos || []) {\n  const numero = String(m.numero || '').replace(/\\D/g, '');\n  if (m.tipo === 'oab' && numero && m.uf) consultas.push({ ...base, numeroOab: numero, ufOab: String(m.uf).toUpperCase() });\n  else if (m.tipo === 'processo' && numero.length === 20) consultas.push({ ...base, numeroProcesso: numero });\n}\nreturn consultas.map(query => ({ json: { query } }));"
+        "jsCode": "const org = $('Uma organização por vez').first().json;\nconst PRAZO_PADRAO = Number(org.prazo_padrao_dias) || 15;\nconst RECESSO = org.considerar_recesso !== false;\n\n// <regra-vencimento> Mesma regra de web/src/domain/dias.ts (ADR-0002 e ADR-0011). O teste de\n// paridade (web/src/domain/paridade-n8n.test.ts) lê este trecho: mude os dois lados juntos.\nfunction normalizarTribunal(tribunal) {\n  return String(tribunal || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n}\n// Feriados locais do tribunal do prazo: os cadastrados para ele e os sem tribunal (todos).\nfunction feriadosDoTribunal(feriados, tribunal) {\n  const alvo = normalizarTribunal(tribunal);\n  return (feriados || [])\n    .map(f => (typeof f === 'string' ? { data: f, tribunal: '' } : f || {}))\n    .filter(f => { const deles = normalizarTribunal(f.tribunal); return deles === '' || (alvo !== '' && deles === alvo); })\n    .map(f => String(f.data || '').slice(0, 10));\n}\nfunction criarRegra(feriadosLocais, considerarRecesso) {\n  const locais = new Set(feriadosLocais);\n  const FIXOS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];\n  const santas = {};\n  const paraData = iso => { const [a, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d)); };\n  const paraISO = data => data.toISOString().slice(0, 10);\n  const somaDias = (data, n) => { const c = new Date(data); c.setUTCDate(c.getUTCDate() + n); return c; };\n  function pascoa(y) {\n    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;\n    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);\n    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;\n    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);\n    const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;\n    return new Date(Date.UTC(y, mes - 1, dia));\n  }\n  function sextaSanta(y) {\n    if (!santas[y]) santas[y] = paraISO(somaDias(pascoa(y), -2));\n    return santas[y];\n  }\n  function ehDiaUtil(iso, recesso = considerarRecesso) {\n    const semana = paraData(iso).getUTCDay();\n    if (semana === 0 || semana === 6) return false;\n    if (iso === sextaSanta(Number(iso.slice(0, 4)))) return false;\n    if (locais.has(iso)) return false;\n    const md = iso.slice(5);\n    if (recesso && (md >= '12-20' || md <= '01-20')) return false;\n    return !FIXOS.includes(md);\n  }\n  function proximoDiaUtil(iso, recesso = considerarRecesso) {\n    let x = somaDias(paraData(iso), 1);\n    while (!ehDiaUtil(paraISO(x), recesso)) x = somaDias(x, 1);\n    return paraISO(x);\n  }\n  function calcularVencimento(inicio, dias) {\n    let x = ehDiaUtil(inicio) ? inicio : proximoDiaUtil(inicio);\n    for (let c = 1; c < dias; c++) x = proximoDiaUtil(x);\n    return x;\n  }\n  // Dias corridos (penal, infância e juventude): sem recesso; o fim em fim de semana ou feriado\n  // passa para o próximo dia útil.\n  function calcularVencimentoCorrido(inicio, dias) {\n    const primeiro = ehDiaUtil(inicio, false) ? inicio : proximoDiaUtil(inicio, false);\n    const fim = paraISO(somaDias(paraData(primeiro), dias - 1));\n    return ehDiaUtil(fim, false) ? fim : proximoDiaUtil(fim, false);\n  }\n  return {\n    ehDiaUtil: iso => ehDiaUtil(iso),\n    proximoDiaUtil: iso => proximoDiaUtil(iso),\n    calcularVencimento,\n    calcularVencimentoCorrido,\n  };\n}\n// </regra-vencimento>\n\n// <classificacao> Cópia de web/src/domain/classificacao.ts sem os tipos (ADR-0011). O teste de paridade\n// (web/src/domain/paridade-n8n.test.ts) compara os dois: mude os dois lados juntos.\nconst MOTIVO_PENAL = 'Processo penal: contado em dias corridos (CPP, art. 798) - CONFERIR';\nconst MOTIVO_INFANCIA = 'Infância e juventude: contado em dias corridos (ECA, art. 152, § 2º) - CONFERIR';\nconst MOTIVO_DOBRO_TEXTO = 'O texto fala em prazo em dobro - CONFERIR';\nconst MOTIVO_DOBRO_ENTE = 'Intimação a ente público, MP ou Defensoria: prazo pode ser em dobro - CONFERIR';\nfunction normalizarTexto(valor) {\n    return String(valor || '')\n        .normalize('NFD')\n        .replace(/[̀-ͯ]/g, '')\n        .toUpperCase()\n        .replace(/\\s+/g, ' ')\n        .trim();\n}\nconst CLASSE_PENAL = /\\b(PENAL|PENAIS|EXECUCAO DA PENA|CRIMINAL|CRIMINAIS|CRIME|CRIMES|HABEAS CORPUS|INQUERITO|PRISAO|FLAGRANTE|TERMO CIRCUNSTANCIADO|QUEIXA|RECURSO EM SENTIDO ESTRITO|CARTA TESTEMUNHAVEL|JURI|MEDIDAS? PROTETIVAS?|LIBERDADE PROVISORIA|NAO PERSECUCAO|TRANSACAO PENAL|LIVRAMENTO CONDICIONAL|INSANIDADE|COISAS APREENDIDAS)\\b/;\nconst ORGAO_PENAL = /\\b(CRIM\\w*|JURI|EXECUCOES? PENA\\w*|VIOLENCIA DOMESTICA)\\b/;\nconst CLASSE_INFANCIA = /\\b(ATO INFRACIONAL|INFANCIA|JUVENTUDE|ADOCAO|PODER FAMILIAR|MEDIDA DE PROTECAO A CRIANCA|MEDIDAS DE PROTECAO A CRIANCA)\\b/;\nconst ORGAO_INFANCIA = /\\b(INFANCIA|JUVENTUDE|INFRACIONA\\w*)\\b/;\nconst TEXTO_DOBRO = /\\b(EM DOBRO|PRAZO DOBRADO|CONTAGEM EM DOBRO)\\b/;\nconst ENTE_PUBLICO = /^(A |O )?(UNIAO\\b|FAZENDA |ESTADO D[EOA] |MUNICIPIO D|DISTRITO FEDERAL|PREFEITURA|INSTITUTO NACIONAL DO SEGURO SOCIAL|INSS\\b|MINISTERIO PUBLICO|DEFENSORIA|PROCURADORIA|ADVOCACIA GERAL|AGENCIA NACIONAL|UNIVERSIDADE FEDERAL|INSTITUTO FEDERAL|AUTARQUIA|DEPARTAMENTO NACIONAL|DEPARTAMENTO ESTADUAL|DEPARTAMENTO DE ESTRADAS|DEPARTAMENTO DE TRANSITO|DETRAN|IBAMA|INCRA|CONSELHO REGIONAL|CONSELHO FEDERAL)/;\n/** Classifica a publicação: contagem (úteis ou corridos) e possível prazo em dobro. */\nfunction classificarPublicacao(dados) {\n    const classe = normalizarTexto(dados.classe);\n    const orgao = normalizarTexto(dados.orgao);\n    const teor = normalizarTexto(dados.teor);\n    const destinatarios = (dados.destinatarios || []).map(normalizarTexto).filter(Boolean);\n    let motivoCorridos = null;\n    if (CLASSE_INFANCIA.test(classe) || ORGAO_INFANCIA.test(orgao))\n        motivoCorridos = MOTIVO_INFANCIA;\n    else if (CLASSE_PENAL.test(classe) || ORGAO_PENAL.test(orgao))\n        motivoCorridos = MOTIVO_PENAL;\n    let motivoDobro = null;\n    if (TEXTO_DOBRO.test(teor))\n        motivoDobro = MOTIVO_DOBRO_TEXTO;\n    else if (destinatarios.length > 0 && destinatarios.every((nome) => ENTE_PUBLICO.test(nome))) {\n        motivoDobro = MOTIVO_DOBRO_ENTE;\n    }\n    return { contagem: motivoCorridos ? 'corridos' : 'uteis', motivoCorridos, motivoDobro };\n}\n// </classificacao>\n\n// <deteccao-prazo> Cópia de web/src/domain/deteccao.ts sem os tipos (ADR-0011). O teste de paridade\n// (web/src/domain/paridade-n8n.test.ts) compara os dois: mude os dois lados juntos.\nconst ORIGEM_IDENTIFICADA = 'Identificado no texto';\nconst POR_EXTENSO = {\n    um: 1, uma: 1, dois: 2, duas: 2, 'três': 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8,\n    nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, sessenta: 60,\n    noventa: 90,\n};\nconst NUMERO = '(\\\\d{1,3}|um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|trinta|quarenta|sessenta|noventa)';\n// âncora (prazo | dentro de | em), até duas palavras (\"legal\", \"comum\", \"até\"…), \"de\", o número,\n// um eventual \"(quinze)\" ou \"(15)\" e \"dia(s)\".\nconst CANDIDATO = new RegExp('(prazo|dentro de|(?<![a-zà-ú])em)\\\\s+((?:\\\\S+\\\\s+){0,2}?)(?:de\\\\s+)?' + NUMERO + '\\\\s*(?:\\\\([^)]{0,40}\\\\))?\\\\s*dias?(?![a-zà-ú])', 'g');\n// \"em N dias\" só é ordem de prazo quando a frase manda alguém fazer algo.\nconst ACAO = /(intim|manifest|apresent|junt|comprov|recolh|regulariz|emend|contest|recorr|cumpr|pag[auoe]|deposit|especifi|indiqu|indica|respond|impugn|contrarraz|esclare|providenci|requer|dig[ao]m?\\b|fal[ae]m?\\b|devolv|restitu|complement|promov|efetu|inform|tra[gz]|oferec|replic|retific|sanar|sane)/;\n// Contexto em que o número não é o prazo do advogado, ou é ambíguo.\nconst CONTEXTO_DUVIDOSO = /(suspen|sobrest|audi[eê]ncia|sess[aã]o|pauta|arquiv|prorroga|dilaç|dilac|redesign|adiad|adiament|aguard)/;\n// Logo antes da âncora: \"após o prazo de\", \"decorrido o prazo de\"… (prazo de outra pessoa ou já passado).\nconst PRAZO_PASSADO = /(ap[oó]s|decorrid[oa]s?|transcorrid[oa]s?|esgotad[oa]s?|decurso|ultrapassad[oa]s?|findo|escoad[oa])\\s+(?:\\S+\\s+){0,2}$/;\nfunction numeroDe(token) {\n    return /^\\d+$/.test(token) ? Number(token) : POR_EXTENSO[token] || 0;\n}\n/** Trecho da frase antes da posição: do último ponto final seguido de espaço até ela. */\nfunction fraseAntes(texto, posicao) {\n    const inicio = Math.max(0, posicao - 240);\n    const trecho = texto.slice(inicio, posicao);\n    const fim = Math.max(trecho.lastIndexOf('. '), trecho.lastIndexOf('; '), trecho.lastIndexOf('! '), trecho.lastIndexOf('? '));\n    return fim >= 0 ? trecho.slice(fim + 2) : trecho;\n}\nfunction listar(valores) {\n    return [...new Set(valores)].sort((a, b) => a - b);\n}\n/** Dias do prazo citados no texto e se o robô pode confiar neles. */\nfunction detectarPrazo(texto, prazoPadrao) {\n    const t = String(texto || '').toLowerCase();\n    const claros = [];\n    const duvidosos = [];\n    for (const m of t.matchAll(CANDIDATO)) {\n        const dias = numeroDe(m[3]);\n        if (dias < 1 || dias > 365)\n            continue;\n        const posicao = m.index ?? 0;\n        const frase = fraseAntes(t, posicao) + m[1] + ' ' + m[2];\n        const anteriores = t.slice(Math.max(0, posicao - 60), posicao);\n        let claro = m[1] !== 'em' || ACAO.test(frase);\n        if (CONTEXTO_DUVIDOSO.test(frase) || PRAZO_PASSADO.test(anteriores))\n            claro = false;\n        (claro ? claros : duvidosos).push(dias);\n    }\n    const distintosClaros = listar(claros);\n    const todos = listar([...claros, ...duvidosos]);\n    if (distintosClaros.length === 1 && todos.length === 1) {\n        return { dias: distintosClaros[0], origem: ORIGEM_IDENTIFICADA };\n    }\n    if (todos.length > 1) {\n        return {\n            dias: todos[0],\n            origem: 'Mais de um prazo no texto (' + todos.join(', ') + ' dias) - usado o menor, CONFERIR',\n        };\n    }\n    if (todos.length === 1) {\n        return {\n            dias: todos[0],\n            origem: 'Prazo de ' + todos[0] + ' dias citado fora de uma ordem clara de intimação - CONFERIR',\n        };\n    }\n    const horas = t.match(/(\\d{1,3})\\s*(?:\\([^)]{0,40}\\))?\\s*horas/);\n    if (horas) {\n        return { dias: Math.max(1, Math.ceil(Number(horas[1]) / 24)), origem: 'Prazo em horas (' + horas[1] + 'h) - CONFERIR' };\n    }\n    return { dias: prazoPadrao, origem: 'Padrão (' + prazoPadrao + ' dias) - não identificado no texto' };\n}\n// </deteccao-prazo>\n\nfunction parseData(v) {\n  if (!v) return null;\n  const s = String(v).slice(0, 10);\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return s;\n  const m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(s);\n  return m ? m[3] + '-' + m[2] + '-' + m[1] : null;\n}\nconst DIACRITICOS = { acute: '\\u0301', grave: '\\u0300', tilde: '\\u0303', circ: '\\u0302', cedil: '\\u0327', uml: '\\u0308' };\nconst ENTIDADES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", ordm: 'º', ordf: 'ª', sect: '§', deg: '°', ndash: '-', mdash: '-', laquo: '«', raquo: '»', ldquo: '\"', rdquo: '\"', lsquo: \"'\", rsquo: \"'\", hellip: '...' };\nfunction limparHtml(s) {\n  return String(s || '')\n    .replace(/<(style|script|head)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, ' ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&([A-Za-z])(acute|grave|tilde|circ|cedil|uml);/g, (_, l, d) => (l + DIACRITICOS[d]).normalize('NFC'))\n    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))\n    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(+n))\n    .replace(/&([a-z]+);/gi, (m, e) => ENTIDADES[e.toLowerCase()] ?? m)\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst falhas = [];\nconst porId = new Map();\nfor (const item of $input.all()) {\n  if (item.json.error) {\n    const e = item.json.error;\n    falhas.push(typeof e === 'string' ? e : (e.message || JSON.stringify(e)));\n    continue;\n  }\n  const lista = Array.isArray(item.json.items) ? item.json.items : [];\n  for (const c of lista) {\n    const id = String(c.id ?? c.hash ?? '');\n    if (id && !porId.has(id)) porId.set(id, c);\n  }\n}\n\nconst publicacoes = [];\nfor (const [id, c] of porId) {\n  const teor = limparHtml(c.texto);\n  const tribunal = c.siglaTribunal || '';\n  const prazo = detectarPrazo(teor, PRAZO_PADRAO);\n  // Penal e infância e juventude: dias corridos; possível prazo em dobro só sinaliza (ADR-0011).\n  const classificacao = classificarPublicacao({\n    classe: c.nomeClasse, orgao: c.nomeOrgao, teor, destinatarios: (c.destinatarios || []).map(x => x && x.nome),\n  });\n  const corridos = classificacao.contagem === 'corridos';\n  // Só os feriados locais do tribunal da publicação (e os de todos os tribunais).\n  const regra = criarRegra(feriadosDoTribunal(org.feriados, tribunal), corridos ? false : RECESSO);\n  const disponibilizacao = parseData(c.data_disponibilizacao || c.datadisponibilizacao || c.dataDisponibilizacao);\n  const publicacao = disponibilizacao ? regra.proximoDiaUtil(disponibilizacao) : null;\n  const inicio = publicacao ? regra.proximoDiaUtil(publicacao) : null;\n  const vencimento = inicio\n    ? (corridos ? regra.calcularVencimentoCorrido(inicio, prazo.dias) : regra.calcularVencimento(inicio, prazo.dias))\n    : null;\n  const origem = [prazo.origem, classificacao.motivoCorridos, classificacao.motivoDobro].filter(Boolean).join(' · ');\n  const partes = (c.destinatarios || []).map(x => x.nome + (x.polo ? ' (' + x.polo + ')' : '')).join('; ');\n  // OABs intimadas, na ordem da publicação: o banco escolhe o responsável por elas.\n  const advogados = (c.destinatarioadvogados || [])\n    .map(d => (d && d.advogado) || d)\n    .filter(Boolean)\n    .map(a => ({ numero: String(a.numero_oab ?? a.numeroOab ?? ''), uf: String(a.uf_oab ?? a.ufOab ?? '') }));\n  const precisaConferir = !vencimento || /CONFERIR|Padrão/.test(origem);\n\n  publicacoes.push({\n    djen_id: id,\n    processo: c.numeroprocessocommascara || c.numero_processo || '',\n    numero_processo: String(c.numero_processo || c.numeroprocessocommascara || '').replace(/\\D/g, ''),\n    tribunal,\n    orgao: c.nomeOrgao || '',\n    tipo: [c.tipoComunicacao, c.tipoDocumento].filter(Boolean).join(' / '),\n    classe: String(c.nomeClasse || '').toUpperCase(),\n    partes,\n    advogados,\n    prazo_dias: prazo.dias,\n    origem_prazo: origem,\n    contagem: classificacao.contagem,\n    data_disponibilizacao: disponibilizacao,\n    data_publicacao: publicacao,\n    inicio_prazo: inicio,\n    vencimento,\n    status: precisaConferir ? 'conferir' : 'pendente',\n    link: c.link || 'https://comunica.pje.jus.br/',\n    teor: teor.slice(0, 20000),\n  });\n}\n\npublicacoes.sort((a, b) => String(a.vencimento || '9999').localeCompare(String(b.vencimento || '9999')));\nreturn [{ json: { organizacao_id: org.organizacao_id, publicacoes, falhas } }];"
       },
-      "id": "28b412da-8bbf-4ae2-8831-831ccfea8c92",
-      "name": "Expandir Consultas",
+      "id": "f09121a1-05fa-4d4e-8f3b-d72d178ca368",
+      "name": "Processar Publicações",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        300
+        15840,
+        2912
       ]
     },
     {
@@ -199,7 +312,6 @@
               "parameters": {
                 "parameters": [
                   {
-                    "type": "qs",
                     "name": "pagina",
                     "value": "={{ $pageCount + 1 }}"
                   }
@@ -214,13 +326,13 @@
           "timeout": 60000
         }
       },
-      "id": "70d12243-8908-4431-abb8-bcd351d580a4",
+      "id": "dba774e0-e632-445c-b9d0-68afbfa58292",
       "name": "Consultar DJEN",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        300
+        15600,
+        2912
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -229,21 +341,47 @@
     },
     {
       "parameters": {
-        "jsCode": "const org = $('Uma organização por vez').first().json;\nconst PRAZO_PADRAO = Number(org.prazo_padrao_dias) || 15;\nconst RECESSO = org.considerar_recesso !== false;\n\n// <regra-vencimento> Mesma regra de web/src/domain/dias.ts (ADR-0002 e ADR-0011). O teste de\n// paridade (web/src/domain/paridade-n8n.test.ts) lê este trecho: mude os dois lados juntos.\nfunction normalizarTribunal(tribunal) {\n  return String(tribunal || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n}\n// Feriados locais do tribunal do prazo: os cadastrados para ele e os sem tribunal (todos).\nfunction feriadosDoTribunal(feriados, tribunal) {\n  const alvo = normalizarTribunal(tribunal);\n  return (feriados || [])\n    .map(f => (typeof f === 'string' ? { data: f, tribunal: '' } : f || {}))\n    .filter(f => { const deles = normalizarTribunal(f.tribunal); return deles === '' || (alvo !== '' && deles === alvo); })\n    .map(f => String(f.data || '').slice(0, 10));\n}\nfunction criarRegra(feriadosLocais, considerarRecesso) {\n  const locais = new Set(feriadosLocais);\n  const FIXOS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];\n  const santas = {};\n  const paraData = iso => { const [a, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(a, m - 1, d)); };\n  const paraISO = data => data.toISOString().slice(0, 10);\n  const somaDias = (data, n) => { const c = new Date(data); c.setUTCDate(c.getUTCDate() + n); return c; };\n  function pascoa(y) {\n    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;\n    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);\n    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;\n    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);\n    const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;\n    return new Date(Date.UTC(y, mes - 1, dia));\n  }\n  function sextaSanta(y) {\n    if (!santas[y]) santas[y] = paraISO(somaDias(pascoa(y), -2));\n    return santas[y];\n  }\n  function ehDiaUtil(iso, recesso = considerarRecesso) {\n    const semana = paraData(iso).getUTCDay();\n    if (semana === 0 || semana === 6) return false;\n    if (iso === sextaSanta(Number(iso.slice(0, 4)))) return false;\n    if (locais.has(iso)) return false;\n    const md = iso.slice(5);\n    if (recesso && (md >= '12-20' || md <= '01-20')) return false;\n    return !FIXOS.includes(md);\n  }\n  function proximoDiaUtil(iso, recesso = considerarRecesso) {\n    let x = somaDias(paraData(iso), 1);\n    while (!ehDiaUtil(paraISO(x), recesso)) x = somaDias(x, 1);\n    return paraISO(x);\n  }\n  function calcularVencimento(inicio, dias) {\n    let x = ehDiaUtil(inicio) ? inicio : proximoDiaUtil(inicio);\n    for (let c = 1; c < dias; c++) x = proximoDiaUtil(x);\n    return x;\n  }\n  // Dias corridos (penal, infância e juventude): sem recesso; o fim em fim de semana ou feriado\n  // passa para o próximo dia útil.\n  function calcularVencimentoCorrido(inicio, dias) {\n    const primeiro = ehDiaUtil(inicio, false) ? inicio : proximoDiaUtil(inicio, false);\n    const fim = paraISO(somaDias(paraData(primeiro), dias - 1));\n    return ehDiaUtil(fim, false) ? fim : proximoDiaUtil(fim, false);\n  }\n  return {\n    ehDiaUtil: iso => ehDiaUtil(iso),\n    proximoDiaUtil: iso => proximoDiaUtil(iso),\n    calcularVencimento,\n    calcularVencimentoCorrido,\n  };\n}\n// </regra-vencimento>\n\n// <classificacao> Cópia de web/src/domain/classificacao.ts sem os tipos (ADR-0011). O teste de paridade\n// (web/src/domain/paridade-n8n.test.ts) compara os dois: mude os dois lados juntos.\nconst MOTIVO_PENAL = 'Processo penal: contado em dias corridos (CPP, art. 798) - CONFERIR';\nconst MOTIVO_INFANCIA = 'Infância e juventude: contado em dias corridos (ECA, art. 152, § 2º) - CONFERIR';\nconst MOTIVO_DOBRO_TEXTO = 'O texto fala em prazo em dobro - CONFERIR';\nconst MOTIVO_DOBRO_ENTE = 'Intimação a ente público, MP ou Defensoria: prazo pode ser em dobro - CONFERIR';\nfunction normalizarTexto(valor) {\n    return String(valor || '')\n        .normalize('NFD')\n        .replace(/[̀-ͯ]/g, '')\n        .toUpperCase()\n        .replace(/\\s+/g, ' ')\n        .trim();\n}\nconst CLASSE_PENAL = /\\b(PENAL|PENAIS|EXECUCAO DA PENA|CRIMINAL|CRIMINAIS|CRIME|CRIMES|HABEAS CORPUS|INQUERITO|PRISAO|FLAGRANTE|TERMO CIRCUNSTANCIADO|QUEIXA|RECURSO EM SENTIDO ESTRITO|CARTA TESTEMUNHAVEL|JURI|MEDIDAS? PROTETIVAS?|LIBERDADE PROVISORIA|NAO PERSECUCAO|TRANSACAO PENAL|LIVRAMENTO CONDICIONAL|INSANIDADE|COISAS APREENDIDAS)\\b/;\nconst ORGAO_PENAL = /\\b(CRIM\\w*|JURI|EXECUCOES? PENA\\w*|VIOLENCIA DOMESTICA)\\b/;\nconst CLASSE_INFANCIA = /\\b(ATO INFRACIONAL|INFANCIA|JUVENTUDE|ADOCAO|PODER FAMILIAR|MEDIDA DE PROTECAO A CRIANCA|MEDIDAS DE PROTECAO A CRIANCA)\\b/;\nconst ORGAO_INFANCIA = /\\b(INFANCIA|JUVENTUDE|INFRACIONA\\w*)\\b/;\nconst TEXTO_DOBRO = /\\b(EM DOBRO|PRAZO DOBRADO|CONTAGEM EM DOBRO)\\b/;\nconst ENTE_PUBLICO = /^(A |O )?(UNIAO\\b|FAZENDA |ESTADO D[EOA] |MUNICIPIO D|DISTRITO FEDERAL|PREFEITURA|INSTITUTO NACIONAL DO SEGURO SOCIAL|INSS\\b|MINISTERIO PUBLICO|DEFENSORIA|PROCURADORIA|ADVOCACIA GERAL|AGENCIA NACIONAL|UNIVERSIDADE FEDERAL|INSTITUTO FEDERAL|AUTARQUIA|DEPARTAMENTO NACIONAL|DEPARTAMENTO ESTADUAL|DEPARTAMENTO DE ESTRADAS|DEPARTAMENTO DE TRANSITO|DETRAN|IBAMA|INCRA|CONSELHO REGIONAL|CONSELHO FEDERAL)/;\n/** Classifica a publicação: contagem (úteis ou corridos) e possível prazo em dobro. */\nfunction classificarPublicacao(dados) {\n    const classe = normalizarTexto(dados.classe);\n    const orgao = normalizarTexto(dados.orgao);\n    const teor = normalizarTexto(dados.teor);\n    const destinatarios = (dados.destinatarios || []).map(normalizarTexto).filter(Boolean);\n    let motivoCorridos = null;\n    if (CLASSE_INFANCIA.test(classe) || ORGAO_INFANCIA.test(orgao))\n        motivoCorridos = MOTIVO_INFANCIA;\n    else if (CLASSE_PENAL.test(classe) || ORGAO_PENAL.test(orgao))\n        motivoCorridos = MOTIVO_PENAL;\n    let motivoDobro = null;\n    if (TEXTO_DOBRO.test(teor))\n        motivoDobro = MOTIVO_DOBRO_TEXTO;\n    else if (destinatarios.length > 0 && destinatarios.every((nome) => ENTE_PUBLICO.test(nome))) {\n        motivoDobro = MOTIVO_DOBRO_ENTE;\n    }\n    return { contagem: motivoCorridos ? 'corridos' : 'uteis', motivoCorridos, motivoDobro };\n}\n// </classificacao>\n\n// <deteccao-prazo> Cópia de web/src/domain/deteccao.ts sem os tipos (ADR-0011). O teste de paridade\n// (web/src/domain/paridade-n8n.test.ts) compara os dois: mude os dois lados juntos.\nconst ORIGEM_IDENTIFICADA = 'Identificado no texto';\nconst POR_EXTENSO = {\n    um: 1, uma: 1, dois: 2, duas: 2, 'três': 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8,\n    nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, sessenta: 60,\n    noventa: 90,\n};\nconst NUMERO = '(\\\\d{1,3}|um|uma|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|quinze|vinte|trinta|quarenta|sessenta|noventa)';\n// âncora (prazo | dentro de | em), até duas palavras (\"legal\", \"comum\", \"até\"…), \"de\", o número,\n// um eventual \"(quinze)\" ou \"(15)\" e \"dia(s)\".\nconst CANDIDATO = new RegExp('(prazo|dentro de|(?<![a-zà-ú])em)\\\\s+((?:\\\\S+\\\\s+){0,2}?)(?:de\\\\s+)?' + NUMERO + '\\\\s*(?:\\\\([^)]{0,40}\\\\))?\\\\s*dias?(?![a-zà-ú])', 'g');\n// \"em N dias\" só é ordem de prazo quando a frase manda alguém fazer algo.\nconst ACAO = /(intim|manifest|apresent|junt|comprov|recolh|regulariz|emend|contest|recorr|cumpr|pag[auoe]|deposit|especifi|indiqu|indica|respond|impugn|contrarraz|esclare|providenci|requer|dig[ao]m?\\b|fal[ae]m?\\b|devolv|restitu|complement|promov|efetu|inform|tra[gz]|oferec|replic|retific|sanar|sane)/;\n// Contexto em que o número não é o prazo do advogado, ou é ambíguo.\nconst CONTEXTO_DUVIDOSO = /(suspen|sobrest|audi[eê]ncia|sess[aã]o|pauta|arquiv|prorroga|dilaç|dilac|redesign|adiad|adiament|aguard)/;\n// Logo antes da âncora: \"após o prazo de\", \"decorrido o prazo de\"… (prazo de outra pessoa ou já passado).\nconst PRAZO_PASSADO = /(ap[oó]s|decorrid[oa]s?|transcorrid[oa]s?|esgotad[oa]s?|decurso|ultrapassad[oa]s?|findo|escoad[oa])\\s+(?:\\S+\\s+){0,2}$/;\nfunction numeroDe(token) {\n    return /^\\d+$/.test(token) ? Number(token) : POR_EXTENSO[token] || 0;\n}\n/** Trecho da frase antes da posição: do último ponto final seguido de espaço até ela. */\nfunction fraseAntes(texto, posicao) {\n    const inicio = Math.max(0, posicao - 240);\n    const trecho = texto.slice(inicio, posicao);\n    const fim = Math.max(trecho.lastIndexOf('. '), trecho.lastIndexOf('; '), trecho.lastIndexOf('! '), trecho.lastIndexOf('? '));\n    return fim >= 0 ? trecho.slice(fim + 2) : trecho;\n}\nfunction listar(valores) {\n    return [...new Set(valores)].sort((a, b) => a - b);\n}\n/** Dias do prazo citados no texto e se o robô pode confiar neles. */\nfunction detectarPrazo(texto, prazoPadrao) {\n    const t = String(texto || '').toLowerCase();\n    const claros = [];\n    const duvidosos = [];\n    for (const m of t.matchAll(CANDIDATO)) {\n        const dias = numeroDe(m[3]);\n        if (dias < 1 || dias > 365)\n            continue;\n        const posicao = m.index ?? 0;\n        const frase = fraseAntes(t, posicao) + m[1] + ' ' + m[2];\n        const anteriores = t.slice(Math.max(0, posicao - 60), posicao);\n        let claro = m[1] !== 'em' || ACAO.test(frase);\n        if (CONTEXTO_DUVIDOSO.test(frase) || PRAZO_PASSADO.test(anteriores))\n            claro = false;\n        (claro ? claros : duvidosos).push(dias);\n    }\n    const distintosClaros = listar(claros);\n    const todos = listar([...claros, ...duvidosos]);\n    if (distintosClaros.length === 1 && todos.length === 1) {\n        return { dias: distintosClaros[0], origem: ORIGEM_IDENTIFICADA };\n    }\n    if (todos.length > 1) {\n        return {\n            dias: todos[0],\n            origem: 'Mais de um prazo no texto (' + todos.join(', ') + ' dias) - usado o menor, CONFERIR',\n        };\n    }\n    if (todos.length === 1) {\n        return {\n            dias: todos[0],\n            origem: 'Prazo de ' + todos[0] + ' dias citado fora de uma ordem clara de intimação - CONFERIR',\n        };\n    }\n    const horas = t.match(/(\\d{1,3})\\s*(?:\\([^)]{0,40}\\))?\\s*horas/);\n    if (horas) {\n        return { dias: Math.max(1, Math.ceil(Number(horas[1]) / 24)), origem: 'Prazo em horas (' + horas[1] + 'h) - CONFERIR' };\n    }\n    return { dias: prazoPadrao, origem: 'Padrão (' + prazoPadrao + ' dias) - não identificado no texto' };\n}\n// </deteccao-prazo>\n\nfunction parseData(v) {\n  if (!v) return null;\n  const s = String(v).slice(0, 10);\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return s;\n  const m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(s);\n  return m ? m[3] + '-' + m[2] + '-' + m[1] : null;\n}\nconst DIACRITICOS = { acute: '\\u0301', grave: '\\u0300', tilde: '\\u0303', circ: '\\u0302', cedil: '\\u0327', uml: '\\u0308' };\nconst ENTIDADES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", ordm: 'º', ordf: 'ª', sect: '§', deg: '°', ndash: '-', mdash: '-', laquo: '«', raquo: '»', ldquo: '\"', rdquo: '\"', lsquo: \"'\", rsquo: \"'\", hellip: '...' };\nfunction limparHtml(s) {\n  return String(s || '')\n    .replace(/<(style|script|head)[\\s\\S]*?<\\/\\1>/gi, ' ')\n    .replace(/<br\\s*\\/?>/gi, ' ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&([A-Za-z])(acute|grave|tilde|circ|cedil|uml);/g, (_, l, d) => (l + DIACRITICOS[d]).normalize('NFC'))\n    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))\n    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(+n))\n    .replace(/&([a-z]+);/gi, (m, e) => ENTIDADES[e.toLowerCase()] ?? m)\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst falhas = [];\nconst porId = new Map();\nfor (const item of $input.all()) {\n  if (item.json.error) {\n    const e = item.json.error;\n    falhas.push(typeof e === 'string' ? e : (e.message || JSON.stringify(e)));\n    continue;\n  }\n  const lista = Array.isArray(item.json.items) ? item.json.items : [];\n  for (const c of lista) {\n    const id = String(c.id ?? c.hash ?? '');\n    if (id && !porId.has(id)) porId.set(id, c);\n  }\n}\n\nconst publicacoes = [];\nfor (const [id, c] of porId) {\n  const teor = limparHtml(c.texto);\n  const tribunal = c.siglaTribunal || '';\n  const prazo = detectarPrazo(teor, PRAZO_PADRAO);\n  // Penal e infância e juventude: dias corridos; possível prazo em dobro só sinaliza (ADR-0011).\n  const classificacao = classificarPublicacao({\n    classe: c.nomeClasse, orgao: c.nomeOrgao, teor, destinatarios: (c.destinatarios || []).map(x => x && x.nome),\n  });\n  const corridos = classificacao.contagem === 'corridos';\n  // Só os feriados locais do tribunal da publicação (e os de todos os tribunais).\n  const regra = criarRegra(feriadosDoTribunal(org.feriados, tribunal), corridos ? false : RECESSO);\n  const disponibilizacao = parseData(c.data_disponibilizacao || c.datadisponibilizacao || c.dataDisponibilizacao);\n  const publicacao = disponibilizacao ? regra.proximoDiaUtil(disponibilizacao) : null;\n  const inicio = publicacao ? regra.proximoDiaUtil(publicacao) : null;\n  const vencimento = inicio\n    ? (corridos ? regra.calcularVencimentoCorrido(inicio, prazo.dias) : regra.calcularVencimento(inicio, prazo.dias))\n    : null;\n  const origem = [prazo.origem, classificacao.motivoCorridos, classificacao.motivoDobro].filter(Boolean).join(' · ');\n  const partes = (c.destinatarios || []).map(x => x.nome + (x.polo ? ' (' + x.polo + ')' : '')).join('; ');\n  // OABs intimadas, na ordem da publicação: o banco escolhe o responsável por elas.\n  const advogados = (c.destinatarioadvogados || [])\n    .map(d => (d && d.advogado) || d)\n    .filter(Boolean)\n    .map(a => ({ numero: String(a.numero_oab ?? a.numeroOab ?? ''), uf: String(a.uf_oab ?? a.ufOab ?? '') }));\n  const precisaConferir = !vencimento || /CONFERIR|Padrão/.test(origem);\n\n  publicacoes.push({\n    djen_id: id,\n    processo: c.numeroprocessocommascara || c.numero_processo || '',\n    numero_processo: String(c.numero_processo || c.numeroprocessocommascara || '').replace(/\\D/g, ''),\n    tribunal,\n    orgao: c.nomeOrgao || '',\n    tipo: [c.tipoComunicacao, c.tipoDocumento].filter(Boolean).join(' / '),\n    classe: String(c.nomeClasse || '').toUpperCase(),\n    partes,\n    advogados,\n    prazo_dias: prazo.dias,\n    origem_prazo: origem,\n    contagem: classificacao.contagem,\n    data_disponibilizacao: disponibilizacao,\n    data_publicacao: publicacao,\n    inicio_prazo: inicio,\n    vencimento,\n    status: precisaConferir ? 'conferir' : 'pendente',\n    link: c.link || 'https://comunica.pje.jus.br/',\n    teor: teor.slice(0, 20000),\n  });\n}\n\npublicacoes.sort((a, b) => String(a.vencimento || '9999').localeCompare(String(b.vencimento || '9999')));\nreturn [{ json: { organizacao_id: org.organizacao_id, publicacoes, falhas } }];"
+        "jsCode": "const org = $input.first().json;\nconst hoje = DateTime.now().setZone('America/Sao_Paulo');\nconst retroativos = Math.min(30, Math.max(1, Number(org.dias_retroativos) || 5));\nconst base = {\n  dataDisponibilizacaoInicio: hoje.minus({ days: retroativos }).toISODate(),\n  dataDisponibilizacaoFim: hoje.toISODate(),\n  itensPorPagina: 100,\n};\nconst consultas = [];\nfor (const m of org.monitoramentos || []) {\n  const numero = String(m.numero || '').replace(/\\D/g, '');\n  if (m.tipo === 'oab' && numero && m.uf) consultas.push({ ...base, numeroOab: numero, ufOab: String(m.uf).toUpperCase() });\n  else if (m.tipo === 'processo' && numero.length === 20) consultas.push({ ...base, numeroProcesso: numero });\n}\nreturn consultas.map(query => ({ json: { query } }));"
       },
-      "id": "d059a365-0b8b-4f06-91bf-73eace74e8dd",
-      "name": "Processar Publicações",
+      "id": "6bddee60-be7f-4760-8730-5dcbbcad307a",
+      "name": "Expandir Consultas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        300
+        15360,
+        2912
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8f62a69f-82c9-4704-85fb-136e2ea544b7",
+      "name": "Uma organização por vez",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        15120,
+        2816
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Uma linha por organização devolvida por robo_lote (o banco já decidiu quem entra).\nconst saida = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const lista = Array.isArray(j) ? j : [j];\n  for (const o of lista) if (o && o.organizacao_id) saida.push({ json: o });\n}\nreturn saida;"
+      },
+      "id": "f084cfd2-51ff-4455-9714-880c21752b74",
+      "name": "Organizações",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14880,
+        2816
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_gravar_prazos",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_lote",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -257,41 +395,131 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ org: $json.organizacao_id, publicacoes: $json.publicacoes }) }}",
+        "jsonBody": "={{ JSON.stringify({ origem: $json.origem, turno: $json.turno, token: $json.token }) }}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "f7df6164-5792-4093-846a-317e606f910d",
-      "name": "Gravar Prazos",
+      "id": "3c8d12d6-1d31-4543-b887-59b9e4973df0",
+      "name": "Montar Lote",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1920,
-        300
+        14640,
+        2816
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000,
-      "onError": "continueRegularOutput"
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "const org = $('Uma organização por vez').first().json;\nconst { publicacoes, falhas } = $('Processar Publicações').first().json;\nconst gravacao = $input.first().json || {};\nconst mensagem = e => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'erro desconhecido');\nconst erro = gravacao.error ? mensagem(gravacao.error) : null;\nconst problemas = [...falhas, ...(erro ? ['Erro ao gravar prazos: ' + erro] : [])];\nreturn [{ json: {\n  org: org.organizacao_id,\n  origem: org.origem,\n  autor: org.autor || null,\n  encontradas: publicacoes.length,\n  novas: erro ? [] : (gravacao.ids || []),\n  falhou: problemas.length > 0,\n  detalhe: problemas.length ? problemas.join(' | ').slice(0, 2000) : null,\n} }];"
+        "jsCode": "// Endereços desta instalação (detalhes em n8n/README.md). A URL do projeto não é segredo;\n// a chave service_role fica só na credencial \"Supabase\".\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\n// Quem recebe os avisos de falha de qualquer organização:\nconst EMAIL_SUPORTE = 'dashicorporate@gmail.com';\n\nfunction rodou(nome) {\n  try { return $(nome).isExecuted; } catch (e) { return false; }\n}\n\nlet origem = 'manual';\nlet turno = null;\nlet token = null;\nif (rodou('Disparo pelo Site')) {\n  origem = 'site';\n  // O site manda o token no cabeçalho X-Despert-Token (fora da URL, que vai para logs). A query string\n  // fica só como compatibilidade com quem ainda não atualizou o site: remova quando não houver mais.\n  const entrada = $('Disparo pelo Site').first().json || {};\n  token = String((entrada.headers || {})['x-despert-token'] || (entrada.query || {}).token || '').replace(/[^A-Za-z0-9]/g, '');\n  if (!token) return [];\n} else if (rodou('Dia útil 12:00')) {\n  origem = 'agendado';\n  turno = '12';\n} else if (rodou('Dia útil 07:00')) {\n  origem = 'agendado';\n  turno = '07';\n}\nreturn [{ json: { supabase_url: SUPABASE_URL.replace(/\\/+$/, ''), suporte: EMAIL_SUPORTE, origem, turno, token } }];"
       },
-      "id": "90900cbe-9f37-4dff-ab79-7c3d429d1fff",
-      "name": "Resultado",
+      "id": "25f24b1b-8525-4554-a494-25452f234be0",
+      "name": "Configurar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        300
+        14400,
+        2816
+      ]
+    },
+    {
+      "parameters": {
+        "path": "monitor-prazos",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "4229386f-a70b-45fa-bc2c-c8dc33d880b8",
+      "name": "Disparo pelo Site",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        14160,
+        3120
+      ],
+      "webhookId": "4bf22eaa-c717-429f-863a-c385b6e8a542"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 12 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "4a5720ab-8b02-4673-98ee-b7d37f6d19a4",
+      "name": "Dia útil 12:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        14160,
+        2912
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "452722a9-18d1-42fb-865a-7069d0d9ef0a",
+      "name": "Dia útil 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        14160,
+        2720
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "bec3c5ff-6063-482b-a2bc-0ceddc2da2b0",
+      "name": "Executar manualmente",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        14160,
+        2512
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Despert - Monitor de Prazos (DJEN) por organização\n\n**Antes de ativar** (detalhes em `n8n/README.md`):\n1. Credencial **Supabase API** (Host = URL do projeto, Service Role Secret = chave secreta `sb_secret_…`) nos nós HTTP do Supabase.\n2. Credencial **Gmail** (OAuth2) nos três nós de e-mail.\n3. No nó **Configurar**, confira `SUPABASE_URL` e troque `EMAIL_SUPORTE`.\n4. Ative o fluxo e cole a **Production URL** do nó \"Disparo pelo Site\" em `/dashitecnology/n8n` no site.\n\nSeg. a sex. às 07:00 todas as organizações; às 12:00 só as com 2 buscas no plano. \"Buscar agora\" processa só a organização do token, se o site registrou o disparo.\n\n**Atenção:** vencimentos são ESTIMADOS (dias úteis do CPC). Sempre confira no processo.\n\n**Falhas:** o robô grava a falha em Execuções (painel dev) em qualquer ponto: por organização, no Montar Lote (\"FALHA GERAL\") e ao concluir. Para erros não tratados em qualquer nó, importe também `erros-despert.n8n.json` e escolha-o em *Settings → Error workflow* deste fluxo. Só a chave do Supabase inválida não consegue ser gravada (nem o banco recebe a chamada): ali valem o e-mail ao suporte e o alerta de robô parado do painel.",
+        "height": 480,
+        "width": 640,
+        "color": 4
+      },
+      "id": "961245eb-3352-49e6-9feb-bd6e20168989",
+      "name": "Notas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        13840,
+        2048
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_concluir",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_registrar_falha",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -305,90 +533,28 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json) }}",
+        "jsonBody": "={{ JSON.stringify({ origem: $json.origem, detalhe: $json.detalhe }) }}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "12c6c77f-eb02-4950-918c-9ce189bd7de9",
-      "name": "Concluir Execução",
+      "id": "d203b2f2-87f9-4b12-a4db-4891b66aad40",
+      "name": "Registrar Falha Geral",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2400,
-        300
+        15120,
+        3076
       ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "jsCode": "// Um e-mail por membro, com a janela de alerta e a preferência (\"meus\" ou \"todos\") de cada um.\n// Buscar agora: só quem clicou. Turno das 12:00: só quem tem publicação nova.\nconst org = $('Uma organização por vez').first().json;\nconst cfg = $('Configurar').first().json;\nconst resultado = $('Resultado').first().json;\nconst resposta = $input.first().json || {};\nconst TZ = 'America/Sao_Paulo';\nconst hoje = DateTime.now().setZone(TZ).startOf('day');\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst br = iso => (iso ? DateTime.fromISO(String(iso).slice(0, 10)).toFormat('dd/MM/yyyy') : '-');\nconst mensagem = e => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'erro desconhecido');\n\nconst problemas = resultado.detalhe ? [resultado.detalhe] : [];\nif (resposta.error) problemas.push('Erro ao registrar a execução: ' + mensagem(resposta.error));\nconst falhou = resultado.falhou || Boolean(resposta.error);\nconst suporteValido = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.suporte) && !cfg.suporte.includes('troque-este-endereco');\nconst suporte = {\n  avisar_suporte: falhou && suporteValido,\n  suporte: cfg.suporte,\n  assunto_suporte: '[Despert] Falha na execução de ' + org.nome + ' (' + org.origem + ')',\n  html_suporte: '<p>Execução do robô falhou para a organização <b>' + esc(org.nome) + '</b> (' + esc(org.organizacao_id) + ').</p>'\n    + '<pre style=\"white-space:pre-wrap\">' + esc(problemas.join('\\n').slice(0, 4000)) + '</pre>',\n};\n\nlet destinatarios = Array.isArray(resposta.destinatarios) ? resposta.destinatarios : [];\nif (org.origem === 'site') destinatarios = destinatarios.filter(d => d.user_id === org.autor);\nif (cfg.turno === '12') destinatarios = destinatarios.filter(d => (d.novas || []).length > 0);\n\nfunction situacao(d) {\n  if (d < 0) return '<b style=\"color:#b00020\">VENCIDO há ' + -d + ' dia(s)</b>';\n  if (d === 0) return '<b style=\"color:#b00020\">VENCE HOJE</b>';\n  if (d === 1) return '<b style=\"color:#d35400\">Vence amanhã</b>';\n  return 'Em ' + d + ' dias';\n}\nconst TH = 'style=\"text-align:left;padding:6px;border-bottom:2px solid #333;background:#f2f2f2\"';\nconst TD = 'style=\"padding:6px;border-bottom:1px solid #ddd;vertical-align:top\"';\nconst link = r => (r.link ? '<a href=\"' + esc(r.link) + '\">abrir</a>' : '');\nconst cnj = n => { const d = String(n ?? '').replace(/\\D/g, ''); return d.length === 20 ? d.replace(/^(\\d{7})(\\d{2})(\\d{4})(\\d)(\\d{2})(\\d{4})$/, '$1-$2.$3.$4.$5.$6') : String(n ?? ''); };\nconst tabela = (cabecalho, linhas) =>\n  '<table style=\"border-collapse:collapse;width:100%\"><tr>' + cabecalho.map(h => '<th ' + TH + '>' + h + '</th>').join('') + '</tr>' +\n  linhas.map(cols => '<tr>' + cols.map(c => '<td ' + TD + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';\n\nfunction avisoDaEtapa(d) {\n  if (d.papel !== 'administrador') return '';\n  if (resposta.etapa === 'aviso') {\n    return '<div style=\"border:1px solid #d35400;background:#fff4e5;padding:10px;margin-bottom:16px\">'\n      + '<b>O pagamento do Despert está vencido.</b> A partir de ' + esc(br(resposta.leitura_em))\n      + ' a organização fica em somente leitura, e em ' + esc(br(resposta.suspensa_em))\n      + ' o robô para de buscar. Fale com o suporte para regularizar.</div>';\n  }\n  if (resposta.etapa === 'leitura') {\n    return '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b>Organização em somente leitura.</b> O robô continua buscando até ' + esc(br(resposta.suspensa_em))\n      + '. Fale com o suporte para reativar.</div>';\n  }\n  return '';\n}\n\nconst itens = destinatarios.map(d => {\n  const janela = Number(d.dias_alerta) || 7;\n  const alertas = (d.alertas || [])\n    .map(r => ({ ...r, _dias: Math.round(DateTime.fromISO(String(r.vencimento).slice(0, 10), { zone: TZ }).diff(hoje, 'days').days) }))\n    .sort((a, b) => a._dias - b._dias);\n  const novas = falhou && !(d.novas || []).length ? [] : (d.novas || []);\n  const meus = d.escopo === 'meus';\n\n  let html = '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">';\n  html += '<h2>Despert - ' + esc(resposta.organizacao || org.nome) + ' - ' + hoje.toFormat('dd/MM/yyyy') + '</h2>';\n  html += avisoDaEtapa(d);\n  if (falhou) {\n    html += '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b style=\"color:#b00020\">Não foi possível concluir a consulta ao Diário (DJEN).</b> '\n      + 'Verifique as publicações manualmente hoje em <a href=\"https://comunica.pje.jus.br/\">comunica.pje.jus.br</a>.'\n      + '<pre style=\"white-space:pre-wrap;font-size:12px\">' + esc(problemas.join('\\n').slice(0, 2000)) + '</pre></div>';\n  }\n  if (!alertas.length && !novas.length) {\n    html += '<p>Nenhum prazo ' + (meus ? 'seu ' : '') + 'em alerta nos próximos ' + janela + ' dias e nenhuma publicação nova no Diário.</p>';\n  } else {\n    html += '<h3>Prazos ' + (meus ? 'seus ' : '') + 'em alerta (próximos ' + janela + ' dias e vencidos não cumpridos)</h3>';\n    html += alertas.length\n      ? tabela(['Situação', 'Vencimento', 'Processo', 'Tribunal', 'Tipo', 'Responsável', 'Link'],\n          alertas.map(r => [situacao(r._dias), esc(br(r.vencimento)), esc(r.processo), esc(r.tribunal), esc(r.tipo), esc(r.responsavel), link(r)]))\n      : '<p>Nenhum prazo pendente nessa janela.</p>';\n    html += '<h3>Novas publicações no DJEN (' + novas.length + ')</h3>';\n    html += novas.length\n      ? tabela(['Vencimento', 'Prazo', 'Processo', 'Tribunal / Órgão', 'Tipo', 'Responsável', 'Trecho', 'Link'],\n          novas.map(r => [\n            '<b>' + esc(br(r.vencimento)) + '</b>',\n            esc(r.prazo_dias) + ' dias<br><small>' + esc(r.origem_prazo) + '</small>',\n            esc(r.processo),\n            esc(r.tribunal) + '<br><small>' + esc(r.orgao) + '</small>',\n            esc(r.tipo),\n            esc(r.responsavel),\n            '<small>' + esc(r.trecho) + '...</small>',\n            link(r),\n          ]))\n      : '<p>Nenhuma publicação nova desde a última verificação.</p>';\n  }\n  const parados = d.parados || {};\n  const listaParados = Array.isArray(parados.itens) ? parados.itens : [];\n  if (cfg.turno !== '12' && listaParados.length) {\n    const totalParados = Number(parados.total) || listaParados.length;\n    html += '<h3>Processos sem publicação há mais de ' + esc(parados.minimo || 30) + ' dias (' + totalParados + ')</h3>';\n    html += tabela(['Processo', 'Tribunal', 'Última publicação', 'Sem publicação há'],\n      listaParados.map(r => [esc(cnj(r.processo)), esc(r.tribunal), esc(br(r.ultima)), esc(r.dias) + ' dias']));\n    html += '<p style=\"color:#777;font-size:12px\">'\n      + (totalParados > listaParados.length ? 'Mostrando os ' + listaParados.length + ' mais parados. ' : '')\n      + 'Conta só publicações do DJEN, em dias corridos: andamentos que não geram publicação no Diário não aparecem aqui. '\n      + 'Para tirar da lista um processo encerrado, arquive os prazos dele no painel.</p>';\n  }\n  html += '<p style=\"color:#777;font-size:12px;margin-top:24px\">Vencimentos estimados automaticamente em dias úteis (CPC arts. 219, 220 e 224; Lei 11.419/2006, art. 4º). '\n    + 'A conferência no processo e o cumprimento do prazo são de responsabilidade do advogado. Marque o prazo como cumprido no painel para tirá-lo dos alertas. '\n    + (meus ? 'Você recebe só os seus prazos; mude em Configurações.' : 'Você recebe os prazos de toda a organização; mude em Configurações.')\n    + '</p></div>';\n\n  const assunto = (falhou ? '[Prazos] FALHA na consulta ao Diário - verifique manualmente' : '[Prazos] '\n    + (novas.length ? novas.length + ' nova(s) publicação(ões)' : 'Sem novas publicações'))\n    + (alertas.length ? ' | ' + alertas.length + ' prazo(s) em alerta' : '')\n    + (d.papel === 'administrador' && ['aviso', 'leitura'].includes(resposta.etapa) ? ' | Pagamento vencido' : '');\n\n  return { json: { email: d.email, assunto, html, ...suporte } };\n});\n\nreturn itens.length ? itens : [{ json: { _nenhum: true, ...suporte } }];"
-      },
-      "id": "2da5ccb8-8fb7-4899-b8d6-f0f79e9610f9",
-      "name": "Montar E-mails",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2640,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "693d7c8c-f69c-4c58-a78e-fce7302e7014",
-              "leftValue": "={{ $json._nenhum !== true }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "09517708-5b20-4138-8940-33c0aaa96733",
-      "name": "Tem destinatário?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2880,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "sendTo": "={{ $json.email }}",
-        "subject": "={{ $json.assunto }}",
-        "emailType": "html",
-        "message": "={{ $json.html }}",
-        "options": {
-          "appendAttribution": false
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
         }
       },
-      "id": "b0b14b23-cc6f-4bd3-b071-7784ddc56f34",
-      "name": "Enviar Resumo",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
-      "position": [
-        3120,
-        200
-      ],
       "onError": "continueRegularOutput"
     },
     {
@@ -402,8 +568,8 @@
           },
           "conditions": [
             {
-              "id": "afa7a267-d489-4179-b171-59e589cef851",
-              "leftValue": "={{ $('Montar E-mails').first().json.avisar_suporte }}",
+              "id": "c09572a2-a097-43df-8729-e6f7f191709e",
+              "leftValue": "={{ $('Falha Geral').first().json.enviar_email }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -417,228 +583,109 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "074534e9-74aa-486c-a25c-187b00243029",
-      "name": "Avisar suporte?",
+      "id": "b94cf6ea-af88-4286-b6a6-9de63a565ebd",
+      "name": "Avisar suporte da falha geral?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3360,
-        300
-      ],
-      "executeOnce": true
+        15360,
+        3076
+      ]
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Montar E-mails').first().json.suporte }}",
-        "subject": "={{ $('Montar E-mails').first().json.assunto_suporte }}",
-        "emailType": "html",
-        "message": "={{ $('Montar E-mails').first().json.html_suporte }}",
+        "method": "POST",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_registrar_falha",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ origem: $('Uma organização por vez').first().json.origem, org: $('Uma organização por vez').first().json.organizacao_id, detalhe: 'Não foi possível registrar a execução de ' + $('Uma organização por vez').first().json.nome + ': ' + ($json.error.message || JSON.stringify($json.error)) + ($('Resultado').first().json.detalhe ? ' | Antes disso: ' + $('Resultado').first().json.detalhe : '') }) }}",
         "options": {
-          "appendAttribution": false
+          "timeout": 60000
         }
       },
-      "id": "5fc5c101-8bbf-4f66-b169-a596b9aaa155",
-      "name": "E-mail ao Suporte",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
+      "id": "77018802-df7d-4a11-888a-05a6d500e6ee",
+      "name": "Registrar Falha ao Concluir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        3600,
-        200
+        16920,
+        3172
       ],
-      "onError": "continueRegularOutput",
-      "executeOnce": true
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1108905e-1095-49c2-8fd0-e5c8a51fe0df",
+              "leftValue": "={{ Boolean($json.error) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8d0b8d3f-626e-479f-9c0e-b5f7c657a99c",
+      "name": "Concluir falhou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        16680,
+        3172
+      ]
     }
   ],
   "connections": {
-    "Executar manualmente": {
+    "Falha Geral": {
       "main": [
         [
           {
-            "node": "Configurar",
+            "node": "Registrar Falha Geral",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Dia útil 07:00": {
-      "main": [
-        [
-          {
-            "node": "Configurar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Dia útil 12:00": {
-      "main": [
-        [
-          {
-            "node": "Configurar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Disparo pelo Site": {
-      "main": [
-        [
-          {
-            "node": "Configurar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Configurar": {
-      "main": [
-        [
-          {
-            "node": "Montar Lote",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Montar Lote": {
-      "main": [
-        [
-          {
-            "node": "Organizações",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Organizações": {
+    "E-mail ao Suporte": {
       "main": [
         [
           {
             "node": "Uma organização por vez",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Uma organização por vez": {
-      "main": [
-        [],
-        [
-          {
-            "node": "Expandir Consultas",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Expandir Consultas": {
-      "main": [
-        [
-          {
-            "node": "Consultar DJEN",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Consultar DJEN": {
-      "main": [
-        [
-          {
-            "node": "Processar Publicações",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Processar Publicações": {
-      "main": [
-        [
-          {
-            "node": "Gravar Prazos",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Gravar Prazos": {
-      "main": [
-        [
-          {
-            "node": "Resultado",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Resultado": {
-      "main": [
-        [
-          {
-            "node": "Concluir Execução",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Concluir Execução": {
-      "main": [
-        [
-          {
-            "node": "Montar E-mails",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Montar E-mails": {
-      "main": [
-        [
-          {
-            "node": "Tem destinatário?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tem destinatário?": {
-      "main": [
-        [
-          {
-            "node": "Enviar Resumo",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Avisar suporte?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Enviar Resumo": {
-      "main": [
-        [
-          {
-            "node": "Avisar suporte?",
             "type": "main",
             "index": 0
           }
@@ -663,7 +710,125 @@
         ]
       ]
     },
-    "E-mail ao Suporte": {
+    "Enviar Resumo": {
+      "main": [
+        [
+          {
+            "node": "Avisar suporte?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem destinatário?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resumo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar suporte?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar E-mails": {
+      "main": [
+        [
+          {
+            "node": "Tem destinatário?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Concluir Execução": {
+      "main": [
+        [
+          {
+            "node": "Concluir falhou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "Concluir Execução",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar Prazos": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Publicações": {
+      "main": [
+        [
+          {
+            "node": "Gravar Prazos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar DJEN": {
+      "main": [
+        [
+          {
+            "node": "Processar Publicações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Consultas": {
+      "main": [
+        [
+          {
+            "node": "Consultar DJEN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uma organização por vez": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Expandir Consultas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organizações": {
       "main": [
         [
           {
@@ -673,13 +838,136 @@
           }
         ]
       ]
+    },
+    "Montar Lote": {
+      "main": [
+        [
+          {
+            "node": "Organizações",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Falha Geral",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configurar": {
+      "main": [
+        [
+          {
+            "node": "Montar Lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Disparo pelo Site": {
+      "main": [
+        [
+          {
+            "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dia útil 12:00": {
+      "main": [
+        [
+          {
+            "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dia útil 07:00": {
+      "main": [
+        [
+          {
+            "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Falha Geral": {
+      "main": [
+        [
+          {
+            "node": "Avisar suporte da falha geral?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar suporte da falha geral?": {
+      "main": [
+        [
+          {
+            "node": "E-mail de Falha Geral",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Concluir falhou?": {
+      "main": [
+        [
+          {
+            "node": "Registrar Falha ao Concluir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar E-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Falha ao Concluir": {
+      "main": [
+        [
+          {
+            "node": "Montar E-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "timezone": "America/Sao_Paulo",
-    "saveManualExecutions": true
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9d9d8733d436bd5a437456f3381798fc41ff51deeaef3e67f2e40c34b241446a"
   }
 }

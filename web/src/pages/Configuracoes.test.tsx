@@ -35,6 +35,8 @@ const CONFIG_ORG: ConfiguracaoOrganizacao = {
 }
 
 vi.mock('../lib/auth-context', () => ({ useUserId: () => 'ana-1', useEmailEfetivo: () => 'ana@exemplo.com' }))
+// O cartão do Telegram tem teste próprio (CartaoTelegram.test.tsx).
+vi.mock('../components/CartaoTelegram', () => ({ CartaoTelegram: () => null }))
 let organizacao: Partial<Organizacao> = {}
 const ORGANIZACAO: Partial<Organizacao> = {
   id: 'org-1',

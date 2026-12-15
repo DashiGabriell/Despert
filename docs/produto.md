@@ -36,6 +36,7 @@ Serviços de alerta (a landing cita a faixa de Escavador, Voga e DOinet) avisam 
 - Estima os dias a partir do texto da publicação e calcula o vencimento em dias úteis.
 - Mostra prazos por urgência, agenda do mês, histórico das execuções do robô e tempo sem publicação no DJEN.
 - Manda resumo por e-mail.
+- Manda alerta curto pelo Telegram, para quem ligar o próprio Telegram em Configurações ([ADR-0012](adr/0012-alerta-de-vencimento-pelo-telegram.md)).
 - Permite cadastrar prazo à mão, cumprir, arquivar, editar a contagem e trocar o responsável.
 - No plano com equipe: papéis, convite, auditoria e exportação CSV.
 - Contratação mensal pelo Administrador, em `/checkout`, paga na página do Asaas (Pix ou cartão).
@@ -79,6 +80,7 @@ Use estes nomes. O `GLOSSARY.md` lista os sinônimos proibidos (deadline, trial,
 | Execução | Uma rodada do robô e o registro do resultado. |
 | Busca agora | Disparo manual pelo botão, com intervalo e cota do plano, contados na organização. |
 | Resumo diário | E-mail com vencimentos na janela, publicações novas e processos sem publicação há mais de 30 dias. |
+| Alerta no Telegram | Mensagem da manhã, em dia útil, com vencidos, vencendo hoje, urgentes e para conferir. Não sai se não houver nada. |
 | Janela de alerta | Quantos dias à frente do vencimento o prazo entra no resumo. De 1 a 60. Padrão 7. |
 | Organização | Quem contrata e é dona dos dados. Solo, escritório ou departamento jurídico. |
 | Membro | Pessoa com login dentro de uma organização, com um papel. |
@@ -243,6 +245,8 @@ Se ainda não há publicação capturada, a tela de prazos mostra três passos: 
 ### Configurações
 
 **Pessoais** (cada membro): e-mail do resumo, janela de alerta (1 a 60 dias), escopo "meus prazos" ou "todos". A conta nova já nasce com o próprio e-mail como destino.
+
+**Alerta no Telegram** (cada membro, todos os planos): "Conectar Telegram" gera um código de 30 minutos e abre o bot (`t.me/<bot>?start=<código>`); ao tocar em Iniciar, o robô grava o chat e a tela passa a "Ligado". "Desconectar" ou /parar no bot desligam. O dev, ao entrar como advogado, não liga nem desliga o Telegram de ninguém. Sem `VITE_TELEGRAM_BOT` no site, o cartão não aparece. Detalhes no [ADR-0012](adr/0012-alerta-de-vencimento-pelo-telegram.md).
 
 **Da organização** (só Administrador): dias para trás na busca (1 a 30, padrão 5), prazo padrão quando o texto não informa (1 a 365, padrão 15), considerar recesso forense (padrão sim), token do Busca agora. O token é único, gerado sozinho, e pode ser trocado. Sem ele conferir, o robô ignora o disparo.
 

@@ -310,6 +310,98 @@ export function diasAteMudar(org: DadosDeAcesso, hoje: DataISO, carencia: Carenc
   return null
 }
 
+// ------------------------------------------------------------------ cobrança (painel dev)
+
+export type MotivoAtencao = 'carencia' | 'teste_acabando' | 'pagamento_vencendo' | 'suspensa'
+
+export interface ItemAtencao<T> {
+  org: T
+  etapa: Etapa
+  motivo: MotivoAtencao
+  /** Último dia de acesso pleno (fim do teste ou "pago até"). */
+  fim: DataISO
+}
+
+export interface ResumoCobranca<T> {
+  ativas: number
+  emTeste: number
+  testesAcabando: number
+  pagamentosVencendo: number
+  emCarencia: number
+  suspensas: number
+  /** Quem precisa de contato, do mais urgente ao menos. */
+  atencao: ItemAtencao<T>[]
+}
+
+const PRIORIDADE_ATENCAO: Record<MotivoAtencao, number> = {
+  carencia: 0,
+  teste_acabando: 1,
+  pagamento_vencendo: 1,
+  suspensa: 2,
+}
+
+/**
+ * Quadro de cobrança da visão geral do dev: quantas organizações há em cada etapa e quais
+ * precisam de contato — pagamento que vence em até `janelaPagamento` dias, teste que acaba em
+ * até `janelaTeste` dias (hoje incluso nas duas), carência em curso ou suspensas.
+ */
+export function resumoCobranca<T extends DadosDeAcesso>(
+  orgs: readonly T[],
+  hoje: DataISO,
+  carencia: Carencia,
+  { janelaPagamento = 7, janelaTeste = 3 }: { janelaPagamento?: number; janelaTeste?: number } = {},
+): ResumoCobranca<T> {
+  const resumo: ResumoCobranca<T> = {
+    ativas: 0,
+    emTeste: 0,
+    testesAcabando: 0,
+    pagamentosVencendo: 0,
+    emCarencia: 0,
+    suspensas: 0,
+    atencao: [],
+  }
+  for (const org of orgs) {
+    const etapa = etapaDaOrganizacao(org, hoje, carencia)
+    const fim = ultimoDiaDeAcesso(org, carencia)
+    const venceEm = (janela: number) => fim !== null && diasEntre(hoje, fim) < janela
+    let motivo: MotivoAtencao | null = null
+    if (etapa === 'teste') {
+      resumo.emTeste++
+      if (venceEm(janelaTeste)) {
+        resumo.testesAcabando++
+        motivo = 'teste_acabando'
+      }
+    } else if (etapa === 'ativa') {
+      resumo.ativas++
+      if (venceEm(janelaPagamento)) {
+        resumo.pagamentosVencendo++
+        motivo = 'pagamento_vencendo'
+      }
+    } else if (etapa === 'suspensa') {
+      resumo.suspensas++
+      motivo = 'suspensa'
+    } else {
+      resumo.emCarencia++
+      motivo = 'carencia'
+    }
+    if (motivo && fim) resumo.atencao.push({ org, etapa, motivo, fim })
+  }
+  resumo.atencao.sort(
+    (a, b) => PRIORIDADE_ATENCAO[a.motivo] - PRIORIDADE_ATENCAO[b.motivo] || a.fim.localeCompare(b.fim),
+  )
+  return resumo
+}
+
+/** "vence hoje", "vence em 3 dias", "venceu há 2 dias" a partir do último dia de acesso. */
+export function descreverVencimento(fim: DataISO, hoje: DataISO): string {
+  const dias = diasEntre(hoje, fim)
+  if (dias === 0) return 'vence hoje'
+  if (dias === 1) return 'vence amanhã'
+  if (dias > 1) return `vence em ${dias} dias`
+  if (dias === -1) return 'venceu ontem'
+  return `venceu há ${-dias} dias`
+}
+
 export interface ResumoDoPlano {
   plano: string
   etapa: Etapa

@@ -149,6 +149,22 @@ begin
     where organizacao_id = org and user_id = adv and origem = 'site' and encontradas = 4 and novas = 3
       and status = 'falha' and detalhe = 'DJEN fora do ar';
   if n <> 1 then raise exception 'Execução da organização não foi registrada'; end if;
+
+  -- Falha geral (o lote nem foi montado): grava sem organização nem conta; organização que não
+  -- existe não derruba o registro; origem vazia vira 'n8n'; o detalhe é cortado em 2000.
+  perform public.robo_registrar_falha('agendado', 'Montar Lote falhou');
+  select count(*) into n from public.execucoes
+    where organizacao_id is null and user_id is null and origem = 'agendado' and status = 'falha'
+      and encontradas = 0 and novas = 0 and detalhe = 'Montar Lote falhou';
+  if n <> 1 then raise exception 'Falha geral não foi registrada'; end if;
+  perform public.robo_registrar_falha('manual', 'org inexistente', gen_random_uuid());
+  select count(*) into n from public.execucoes
+    where organizacao_id is null and origem = 'manual' and detalhe = 'org inexistente';
+  if n <> 1 then raise exception 'Falha com organização inexistente não foi registrada'; end if;
+  perform public.robo_registrar_falha('  ', repeat('x', 3000), org);
+  select count(*) into n from public.execucoes
+    where organizacao_id = org and user_id is null and origem = 'n8n' and length(detalhe) = 2000;
+  if n <> 1 then raise exception 'Falha com organização não foi registrada como esperado'; end if;
   if r ->> 'etapa' <> 'aviso' and s.carencia_aviso_dias > 0 then raise exception 'Etapa do aviso: %', r ->> 'etapa'; end if;
   if (r ->> 'leitura_em')::date <> hoje + s.carencia_aviso_dias then
     raise exception 'Data de somente leitura errada: %', r ->> 'leitura_em';
@@ -245,6 +261,11 @@ begin
   begin
     perform public.robo_gravar_prazos(org, '[]'::jsonb);
     raise exception 'Membro chamou robo_gravar_prazos';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.robo_registrar_falha('x', 'y');
+    raise exception 'Membro chamou robo_registrar_falha';
   exception when insufficient_privilege then null;
   end;
 

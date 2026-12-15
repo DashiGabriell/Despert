@@ -20,6 +20,8 @@ import {
   permiteEscrita,
   podeAdicionar,
   resumoBuscasAgora,
+  resumoCobranca,
+  descreverVencimento,
   situacaoDoLimite,
   ultimoDiaDeAcesso,
   type DadosDeAcesso,
@@ -340,5 +342,67 @@ describe('resumoDoPlano', () => {
     expect(leitura.detalhe).toMatch(/por mais 6 dias; depois, o acesso é suspenso/)
     const suspensa = resumoDoPlano(org({ plano: 'corporativo', pago_ate: '2026-09-01' }), HOJE, CARENCIA_PADRAO)
     expect(suspensa).toMatchObject({ plano: 'Corporativo', etapa: 'suspensa', situacao: 'Suspensa' })
+  })
+})
+
+describe('resumo de cobrança (visão geral do dev)', () => {
+  const carencia = CARENCIA_PADRAO
+  const hoje = '2026-10-20'
+  const org = (nome: string, parcial: Partial<DadosDeAcesso>) => ({
+    nome,
+    situacao: 'ativa' as const,
+    teste_iniciado_em: null,
+    criado_em: '2026-01-01T15:00:00Z',
+    pago_ate: null,
+    ...parcial,
+  })
+
+  it('conta as etapas e lista quem precisa de contato, do mais urgente ao menos', () => {
+    const orgs = [
+      org('sem vencimento', {}),
+      org('paga longe', { pago_ate: '2026-12-31' }),
+      org('paga perto', { pago_ate: '2026-10-26' }),
+      org('paga fora da janela', { pago_ate: '2026-10-27' }),
+      org('teste novo', { situacao: 'teste', teste_iniciado_em: '2026-10-20T15:00:00Z' }),
+      org('teste acabando', { situacao: 'teste', teste_iniciado_em: '2026-10-15T15:00:00Z' }),
+      org('aviso', { pago_ate: '2026-10-18' }),
+      org('leitura', { pago_ate: '2026-10-10' }),
+      org('suspensa', { pago_ate: '2026-09-01' }),
+    ]
+    const r = resumoCobranca(orgs, hoje, carencia)
+    expect(r).toMatchObject({
+      ativas: 4,
+      emTeste: 2,
+      testesAcabando: 1,
+      pagamentosVencendo: 1,
+      emCarencia: 2,
+      suspensas: 1,
+    })
+    expect(r.atencao.map((a) => a.org.nome)).toEqual([
+      'leitura',
+      'aviso',
+      'teste acabando',
+      'paga perto',
+      'suspensa',
+    ])
+    expect(r.atencao[0]).toMatchObject({ etapa: 'leitura', motivo: 'carencia', fim: '2026-10-10' })
+  })
+
+  it('as janelas de pagamento (7 dias) e de teste (3 dias) são configuráveis', () => {
+    const paga = [org('paga', { pago_ate: '2026-10-21' })]
+    expect(resumoCobranca(paga, hoje, carencia, { janelaPagamento: 1 }).pagamentosVencendo).toBe(0)
+    expect(resumoCobranca(paga, hoje, carencia, { janelaPagamento: 2 }).pagamentosVencendo).toBe(1)
+    // teste de 7 dias que começou em 18/10 acaba em 24/10: 4 dias à frente.
+    const teste = [org('teste', { situacao: 'teste', teste_iniciado_em: '2026-10-18T15:00:00Z' })]
+    expect(resumoCobranca(teste, hoje, carencia).testesAcabando).toBe(0)
+    expect(resumoCobranca(teste, hoje, carencia, { janelaTeste: 5 }).testesAcabando).toBe(1)
+  })
+
+  it('descreve o vencimento em relação a hoje', () => {
+    expect(descreverVencimento('2026-10-20', hoje)).toBe('vence hoje')
+    expect(descreverVencimento('2026-10-21', hoje)).toBe('vence amanhã')
+    expect(descreverVencimento('2026-10-25', hoje)).toBe('vence em 5 dias')
+    expect(descreverVencimento('2026-10-19', hoje)).toBe('venceu ontem')
+    expect(descreverVencimento('2026-10-10', hoje)).toBe('venceu há 10 dias')
   })
 })

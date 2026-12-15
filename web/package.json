@@ -10,7 +10,9 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "vitrine": "vite --config vite.vitrine.config.ts",
+    "vitrine:build": "vite build --config vite.vitrine.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",
