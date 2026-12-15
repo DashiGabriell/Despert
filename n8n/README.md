@@ -65,11 +65,11 @@ No nó **Configurar** de cada fluxo:
 
 ```js
 const SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co'; // URL do projeto (não é segredo)
-const EMAIL_SUPORTE = 'suporte@troque-este-endereco.com';       // robô: quem recebe as falhas
+const EMAIL_SUPORTE = 'dashicorporate@gmail.com';                 // robô: quem recebe as falhas
 const URL_SITE = 'https://despert-tau.vercel.app';               // convites: de onde sai o link
 ```
 
-Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado (os membros continuam avisados no resumo). Enquanto `URL_SITE` tiver o valor de exemplo, nenhum convite é enviado — o Administrador ainda pode copiar o link na tela Equipe.
+`EMAIL_SUPORTE` só é ignorado se ainda contiver o texto `troque-este`. `URL_SITE` só interrompe o fluxo de convites se ainda contiver o texto `troque-pelo-endereco`. O endereço público do site é `https://despert-tau.vercel.app`: ele entra no link do convite e não pode ser a condição que devolve lista vazia no nó **Configurar**. Com essa condição invertida o fluxo marca sucesso a cada 5 minutos e não lê a fila.
 
 ## 4. Ativar e ligar o site
 
