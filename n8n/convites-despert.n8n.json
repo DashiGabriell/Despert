@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Despert - E-mails de convite\n\nA cada 5 minutos manda o e-mail dos convites criados (ou reenviados) na tela Equipe e marca como enviado.\n\n1. Credencial **Supabase** (service_role) nos nós HTTP e **Gmail** em \"Enviar Convite\".\n2. No nó **Configurar**, troque `URL_SITE` pelo endereço do site (enquanto não trocar, nada é enviado).\n3. Ative o fluxo.",
+        "content": "## Despert - E-mails de convite\n\nA cada 5 minutos manda o e-mail dos convites criados (ou reenviados) na tela Equipe e marca como enviado.\n\n1. Credencial **Supabase API** (chave secreta `sb_secret_…`) nos nós HTTP e **Gmail** em \"Enviar Convite\".\n2. No nó **Configurar**, confira `URL_SITE` (endereço público do site, de onde sai o link do convite).\n3. Ative o fluxo.",
         "height": 300,
         "width": 560,
         "color": 4
@@ -50,7 +50,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Endereços desta instalação (detalhes em n8n/README.md).\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\n// Endereço público do site, de onde sai o link do convite:\nconst URL_SITE = 'https://troque-pelo-endereco-do-site.com';\n\nif (URL_SITE.includes('troque-pelo-endereco')) return [];\nreturn [{ json: { supabase_url: SUPABASE_URL.replace(/\\/+$/, ''), site: URL_SITE.replace(/\\/+$/, '') } }];"
+        "jsCode": "// Endereços desta instalação (detalhes em n8n/README.md).\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\n// Endereço público do site, de onde sai o link do convite:\nconst URL_SITE = 'https://despert-tau.vercel.app';\n\nif (URL_SITE.includes('troque-pelo-endereco')) return [];\nreturn [{ json: { supabase_url: SUPABASE_URL.replace(/\\/+$/, ''), site: URL_SITE.replace(/\\/+$/, '') } }];"
       },
       "id": "dc71f426-8a24-4380-9098-843d3834dab8",
       "name": "Configurar",
@@ -93,7 +93,13 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      }
     },
     {
       "parameters": {
@@ -126,7 +132,13 @@
         960,
         100
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OLa6lIWl4HCeJMEE",
+          "name": "DESPERT"
+        }
+      }
     },
     {
       "parameters": {
@@ -174,7 +186,13 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000,
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      }
     }
   ],
   "connections": {

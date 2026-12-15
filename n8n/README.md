@@ -43,20 +43,20 @@ No n8n: **Workflows → Add workflow → ⋯ → Import from File**, uma vez par
 
 ## 2. Credenciais
 
-### Supabase (service_role)
+### Supabase (chave secreta)
 
-1. No Supabase: **Project Settings → API Keys → Legacy API Keys**, copie a chave `service_role` (segredo: nunca vai para o site nem para o repositório).
-2. No n8n: **Credentials → Add credential → Supabase API**
+1. No Supabase: **Project Settings → API Keys**, copie a chave **secreta** (`sb_secret_…`). A `service_role` em **Legacy API Keys** também funciona. É segredo: nunca vai para o site nem para o repositório.
+2. No n8n: **Credentials → Add credential → Supabase API** (o nome é livre; aqui usamos "Despert")
    - **Host**: a URL do projeto (`https://<id-do-projeto>.supabase.co`)
-   - **Service Role Secret**: a chave copiada
+   - **Service Role Secret**: a chave copiada, inteira e sem espaço ou quebra de linha. Uma letra a mais ou a menos e o Supabase responde 401 em todas as chamadas.
 3. Selecione essa credencial nos nós HTTP que falam com o banco: **Montar Lote**, **Gravar Prazos** e **Concluir Execução** (robô); **Ler Convites** e **Marcar Enviado** (convites). Neles, *Authentication* já vem como *Predefined Credential Type → Supabase API*.
 
-A chave `service_role` ignora o RLS de propósito (ADR-0001); as funções `robo_*` só aceitam essa chave.
+A chave secreta ignora o RLS de propósito (ADR-0001); as funções `robo_*` só aceitam ela (ou a `service_role` legada).
 
 ### Gmail
 
 1. **Credentials → Add credential → Gmail OAuth2 API** e siga o assistente do n8n.
-2. Selecione a credencial em **Enviar Resumo** e **E-mail ao Suporte** (robô) e **Enviar Convite** (convites).
+2. Selecione a credencial em **Enviar Resumo**, **E-mail ao Suporte** e **E-mail de Falha Geral** (robô) e **Enviar Convite** (convites).
 
 ## 3. Endereços
 
@@ -65,7 +65,7 @@ No nó **Configurar** de cada fluxo:
 ```js
 const SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co'; // URL do projeto (não é segredo)
 const EMAIL_SUPORTE = 'suporte@troque-este-endereco.com';       // robô: quem recebe as falhas
-const URL_SITE = 'https://troque-pelo-endereco-do-site.com';     // convites: de onde sai o link
+const URL_SITE = 'https://despert-tau.vercel.app';               // convites: de onde sai o link
 ```
 
 Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado (os membros continuam avisados no resumo). Enquanto `URL_SITE` tiver o valor de exemplo, nenhum convite é enviado — o Administrador ainda pode copiar o link na tela Equipe.
@@ -97,7 +97,8 @@ Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado 
 | --- | --- |
 | "Buscar agora" fica em "Buscando…" e expira em 3 min | URL errada em `/dashitecnology/n8n` (Test URL em vez de Production URL), fluxo inativo, organização sem monitoramento ativo ou fluxo antigo ainda importado |
 | Site diz que o robô não foi ativado pelo administrador | A URL do webhook está vazia em `/dashitecnology/n8n` |
-| Nó HTTP do Supabase com 401 | Credencial com a chave `anon`/publishable em vez da `service_role`, ou credencial não selecionada no nó |
+| Nó HTTP do Supabase com 401 | Credencial com a chave `anon`/publishable em vez da secreta, credencial não selecionada no nó, ou chave colada errada (nos logs do Supabase aparece `Invalid API key` / `bad_checksum`). O robô dispara mas não grava nada no Histórico; o suporte recebe o e-mail "FALHA GERAL do robô" e o painel dev mostra o alerta de robô parado |
 | Nó HTTP do Supabase com 404 em `/rpc/robo_...` | migrações da fase 4 não aplicadas, ou `SUPABASE_URL` de outro projeto |
 | Resumo ou convite não chega | Credencial Gmail expirada; reautorize. A execução continua registrada no Histórico e o convite segue na fila |
+| Convite fica em "E-mail na fila" | Fluxo de convites inativo, `URL_SITE` com o valor de exemplo no nó **Configurar**, ou credencial Gmail sem selecionar em **Enviar Convite** |
 | Execução com status `falha` | DJEN fora do ar ou lento; o detalhe aparece no Histórico e no e-mail ao suporte |
