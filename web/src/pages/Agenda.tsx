@@ -12,6 +12,7 @@ import { useUserId } from '../lib/auth-context'
 import { useLayout } from '../lib/layout-context'
 import { useOrganizacaoId, usePode } from '../lib/organizacao-context'
 import { mensagemDeErro } from '../lib/toast-context'
+import { useEhCelular } from '../lib/viewport'
 
 export default function Agenda() {
   const orgId = useOrganizacaoId()
@@ -24,6 +25,7 @@ export default function Agenda() {
   const { escrita } = usePlano()
   const podeCriar = escrita && permite('editar_prazo')
   const [mes, setMes] = useState(() => mesDe(hoje))
+  const celular = useEhCelular()
 
   return (
     <>
@@ -45,11 +47,14 @@ export default function Agenda() {
         onMudarMes={setMes}
         onAbrirPrazo={abrirPrazo}
         onCriarNoDia={(data) => novoPrazo(data)}
+        podeCriar={podeCriar}
       />
       <p className="mt-3 text-xs text-muted">
-        {podeCriar
-          ? 'Clique num prazo para abrir o detalhe, ou num dia vazio para criar um prazo manual naquela data.'
-          : 'Clique num prazo para abrir o detalhe.'}{' '}
+        {celular
+          ? 'Toque num dia para ver os prazos que vencem nele.'
+          : podeCriar
+            ? 'Clique num prazo para abrir o detalhe, ou num dia vazio para criar um prazo manual naquela data.'
+            : 'Clique num prazo para abrir o detalhe.'}{' '}
         Cumpridos aparecem riscados; arquivados ficam fora da agenda.
       </p>
     </>

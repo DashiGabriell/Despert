@@ -9,6 +9,10 @@ const ITENS: { chave: Exclude<FiltroRapido, null>; rotulo: string; cor: string; 
   { chave: 'abertos', rotulo: 'Em aberto', cor: 'text-ok', marca: 'bg-ok' },
 ]
 
+/** Faixa rolável no celular; grade a partir do `md`. Também usada pelo esqueleto de carregamento. */
+export const GRADE_INDICADORES =
+  'max-md:-mx-4 max-md:mb-4 max-md:flex max-md:gap-2 max-md:overflow-x-auto max-md:px-4 max-md:py-0.5 md:mb-6 md:grid md:grid-cols-3 md:gap-3.5 xl:grid-cols-5'
+
 interface Props {
   contagem: Contagem
   ativo: FiltroRapido
@@ -17,7 +21,8 @@ interface Props {
 
 export default function Indicadores({ contagem, ativo, onSelecionar }: Props) {
   return (
-    <div className="mb-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
+    // No celular vira uma faixa de chips com rolagem lateral, para a lista caber acima da dobra.
+    <div className={`app-indicadores ${GRADE_INDICADORES}`}>
       {ITENS.map((item) => {
         const selecionado = ativo === item.chave
         return (

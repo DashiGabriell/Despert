@@ -92,3 +92,16 @@ export function gradeDoMes(mes: MesISO): DataISO[] {
 export function diaDaSemana(iso: DataISO): number {
   return paraData(iso).getUTCDay()
 }
+
+/**
+ * Instante relativo a hoje, curto para o celular: "hoje às 07:02", "ontem às 18:30"
+ * ou "12/12 às 07:02". Fuso de Brasília, como o resto da tela.
+ */
+export function formatarQuandoCurto(instante: string, hoje: DataISO): string {
+  const data = new Date(instante)
+  const dia = hojeISO(data)
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit' }).format(data)
+  if (dia === hoje) return `hoje às ${hora}`
+  if (dia === somarDias(hoje, -1)) return `ontem às ${hora}`
+  return `${formatarData(dia).slice(0, 5)} às ${hora}`
+}

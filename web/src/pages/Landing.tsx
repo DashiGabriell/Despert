@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AgendaContagem from '../components/AgendaContagem'
 import LinksLegais from '../components/LinksLegais'
@@ -60,7 +61,7 @@ function Abertura() {
         vencimento em dias úteis, com feriados e recesso. Logo depois das 7h, a lista chega no seu e-mail.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-auto lg:pt-6">
-        <Link to={CADASTRO} className="ds-btn ds-btn-primary px-6 text-base">
+        <Link to={CADASTRO} data-cta className="ds-btn ds-btn-primary px-6 text-base">
           Começar teste grátis
         </Link>
         <p className="text-sm text-muted">7 dias, sem cartão de crédito.</p>
@@ -233,6 +234,7 @@ function Planos() {
                 <td key={p} className={`p-6 ${p === 'solo' ? 'bg-primary-soft/60' : ''}`}>
                   <Link
                     to={CADASTRO}
+                    data-cta
                     className={`ds-btn w-full ${p === 'solo' ? 'ds-btn-primary' : 'ds-btn-outline'}`}
                   >
                     {p === 'solo' ? 'Começar teste grátis' : 'Começar pelo teste'}
@@ -275,6 +277,7 @@ function Planos() {
             </dl>
             <Link
               to={CADASTRO}
+              data-cta
               className={`ds-btn mt-auto w-full ${p === 'solo' ? 'ds-btn-primary' : 'ds-btn-outline'}`}
             >
               {p === 'solo' ? 'Começar teste grátis' : 'Começar pelo teste'}
@@ -317,7 +320,42 @@ function Perguntas() {
   )
 }
 
+/**
+ * Algum botão de cadastro da própria página está visível? Enquanto estiver, a barra fixa do
+ * celular sai do caminho: não duplica o convite nem cobre o botão do cartão de plano.
+ * Começa em `true` porque a página abre com o botão do topo à vista (também no HTML pré-renderizado).
+ * Mede na rolagem, e não com IntersectionObserver, porque a animação do topo remonta o botão.
+ */
+function useOutroCtaNaTela(): boolean {
+  const [visivel, setVisivel] = useState(true)
+  useEffect(() => {
+    let quadro = 0
+    const medir = () => {
+      quadro = 0
+      const algum = [...document.querySelectorAll('[data-cta]')].some((alvo) => {
+        const r = alvo.getBoundingClientRect()
+        // a tabela de planos do desktop fica oculta no celular: tamanho zero não conta
+        return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight
+      })
+      setVisivel(algum)
+    }
+    const agendar = () => {
+      if (!quadro) quadro = requestAnimationFrame(medir)
+    }
+    agendar()
+    window.addEventListener('scroll', agendar, { passive: true })
+    window.addEventListener('resize', agendar)
+    return () => {
+      cancelAnimationFrame(quadro)
+      window.removeEventListener('scroll', agendar)
+      window.removeEventListener('resize', agendar)
+    }
+  }, [])
+  return visivel
+}
+
 export default function Landing() {
+  const outroCtaNaTela = useOutroCtaNaTela()
   return (
     <div className="lp min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-line/70 bg-surface pt-[var(--safe-top)]">
@@ -359,10 +397,13 @@ export default function Landing() {
             Cadastre sua OAB e o robô passa a buscar suas publicações todo dia útil, com o vencimento já calculado.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-            <Link to={CADASTRO} className="ds-btn ds-btn-primary px-6 text-base">
+            <Link to={CADASTRO} data-cta className="ds-btn ds-btn-primary px-6 text-base">
               Começar teste grátis
             </Link>
-            <Link to="/login" className="text-sm font-semibold text-primary underline">
+            <Link
+              to="/login"
+              className="text-sm font-semibold text-primary underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+            >
               Já tenho conta
             </Link>
           </div>
@@ -376,14 +417,21 @@ export default function Landing() {
             <Selo className="size-7" />
             <span className="mr-auto">© {new Date().getFullYear()} Despert · Monitor de prazos · DJEN</span>
             <LinksLegais />
-            <Link to="/login" className="font-semibold text-ink hover:text-primary">
+            <Link
+              to="/login"
+              className="font-semibold text-ink hover:text-primary max-md:inline-flex max-md:min-h-11 max-md:items-center"
+            >
               Entrar
             </Link>
           </div>
         </div>
       </footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white/90 px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] backdrop-blur-xl md:hidden">
+      <div
+        className={`fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white/90 px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] backdrop-blur-xl transition-transform duration-300 motion-reduce:transition-none md:hidden ${outroCtaNaTela ? 'translate-y-full' : ''}`}
+        aria-hidden={outroCtaNaTela || undefined}
+        inert={outroCtaNaTela || undefined}
+      >
         <p className="min-w-0 text-xs leading-snug text-muted">
           <strong className="block text-sm text-ink">7 dias grátis</strong>
           sem cartão de crédito

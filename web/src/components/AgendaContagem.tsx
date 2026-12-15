@@ -50,7 +50,7 @@ function Celula({ dia, marca, dias }: { dia: DataISO; marca: Marca; dias: number
 
       {marca.tipo === 'publicacao' && (
         <div className="lp-marca mt-auto rounded-md bg-navy px-1.5 py-1 text-white lg:p-2.5">
-          <span className="block text-[10px] font-semibold tracking-wide uppercase sm:text-[11px]">DJEN</span>
+          <span className="block text-[11px] font-semibold tracking-wide uppercase">DJEN</span>
           <span className="hidden text-xs leading-snug text-white/85 lg:block">
             Intimação para manifestação no prazo de {dias} ({POR_EXTENSO[dias]}) dias.
           </span>
@@ -71,7 +71,7 @@ function Celula({ dia, marca, dias }: { dia: DataISO; marca: Marca; dias: number
       {marca.tipo === 'util' && marca.vencimento && (
         <div className="mt-auto flex flex-col items-center gap-0.5">
           <img src="/logo-despert-256.png" alt="" className="lp-selo size-8 sm:size-12 lg:size-16" />
-          <span className="lp-marca text-[10px] font-bold tracking-wide text-primary uppercase sm:text-xs">
+          <span className="lp-marca text-[11px] font-bold tracking-wide text-primary uppercase sm:text-xs">
             Vence
           </span>
         </div>

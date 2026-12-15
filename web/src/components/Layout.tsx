@@ -17,7 +17,7 @@ import {
 import { usePlano } from '../data/plano'
 import { useHoje } from '../data/relogio'
 import { rotaDev, type Atuacao } from '../domain/acesso'
-import { formatarDataHora } from '../domain/datas'
+import { formatarDataHora, formatarQuandoCurto } from '../domain/datas'
 import { opcoesDoPrazo, type DataISO, type RegrasDaOrganizacao } from '../domain/dias'
 import { ROTULO_PAPEL } from '../domain/equipe'
 import { contarIndicadores } from '../domain/indicadores'
@@ -409,17 +409,19 @@ function AreaDaOrganizacao({
         {atuacao && <FaixaAtuacao atuacao={atuacao} />}
         <FaixaEtapa />
 
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-7">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 md:mb-7 md:items-end">
           <div className="min-w-0">
-            <h1 className="text-[2rem] leading-tight font-bold text-navy md:text-4xl">{TITULOS[pathname] ?? 'Despert'}</h1>
+            <h1 className="text-[1.75rem] leading-tight font-bold text-navy md:text-4xl">{TITULOS[pathname] ?? 'Despert'}</h1>
             <p className="mt-1 text-sm text-muted">
               {ultima ? (
                 <>
-                  Última verificação: {formatarDataHora(ultima.executado_em)} —{' '}
+                  {/* no celular, curto, para o título e o "Buscar agora" caberem numa linha */}
+                  <span className="md:hidden">Verificado {formatarQuandoCurto(ultima.executado_em, hoje)} · </span>
+                  <span className="max-md:hidden">Última verificação: {formatarDataHora(ultima.executado_em)} — </span>
                   {ultima.status === 'falha' ? (
                     <strong className="text-danger">falhou</strong>
                   ) : (
-                    `${ultima.novas} nova(s)`
+                    `${ultima.novas} ${ultima.novas === 1 ? 'nova' : 'novas'}`
                   )}
                 </>
               ) : execucoes.isPending ? (
@@ -429,7 +431,7 @@ function AreaDaOrganizacao({
               )}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:flex-1">
+          <div className="flex flex-wrap gap-2">
             {permite('editar_prazo') && (
               <button
                 type="button"

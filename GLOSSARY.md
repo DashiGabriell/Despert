@@ -86,6 +86,10 @@ _Avoid_: refresh, sincronizar
 E-mail enviado a cada membro depois da execução das 07:00 (e da manual), listando os vencimentos dentro da janela de alerta dele, as publicações novas e os processos sem publicação há mais de 30 dias — só os prazos em que é responsável ou também intimado, ou todos da organização, conforme a preferência. Sai sempre, mesmo quando não há nada na janela. Na execução das 12:00 só recebe quem tem publicação nova; no Busca agora, só quem clicou. Para o Administrador, avisa também quando o pagamento venceu (carência).
 _Avoid_: newsletter, alerta diário
 
+**E-mail de boas-vindas**:
+E-mail único que o Despert manda a quem abriu a própria organização no cadastro, depois da confirmação do endereço, com três passos (cadastrar a OAB, conferir o e-mail do resumo, conectar o Telegram) e, durante o teste, a data em que ele termina. Convidado não recebe. Não é a confirmação de cadastro, que é do Supabase Auth (ADR-0013).
+_Avoid_: e-mail de confirmação, onboarding
+
 **Alerta no Telegram**:
 Mensagem curta que o bot do Despert manda, de segunda a sexta às 7h30, a cada membro que ligou o próprio Telegram em Configurações: prazos vencidos há até 30 dias, os que vencem hoje, os urgentes (1 a 3 dias) e os para conferir, no mesmo escopo "meus" ou "todos" do resumo diário. Diferente do resumo, não sai quando não há nada disso. É um canal a mais, opcional; o resumo por e-mail continua (ADR-0012).
 _Avoid_: notificação push, lembrete
