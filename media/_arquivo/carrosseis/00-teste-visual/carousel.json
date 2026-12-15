@@ -1,8 +1,0 @@
-{
-  "theme": {"preset": "editorial", "mode": "light", "headline_font": "serif", "accent": "#8B1E2D", "name": "Despert", "handle": "Monitor de prazos · DJEN", "avatar": "h:/bot-adv/web/public/logo-despert-256.png"},
-  "slides": [
-    {"type": "cover", "title": "O Diário publica.\nVocê confere à mão.", "kicker": "PARA QUEM RESPONDE POR PRAZO", "alt": "Capa com título sobre fundo de papel."},
-    {"type": "step", "number": "1", "title": "Conte em *dias úteis*.", "body": "Feriados nacionais, locais e recesso forense não contam.", "alt": "Passo 1 sobre contagem."},
-    {"type": "cta", "title": "Mande para quem responde por prazo.", "alt": "Convite final."}
-  ]
-}
