@@ -3,7 +3,7 @@ import { alertaAviso, alertaErro, alertaOk, cartao, tabela, vazioTabela } from '
 import { useContasAdmin, useExecucoesGlobais, useMetricasAdmin, useOrganizacoesAdmin } from '../../data/admin'
 import { useConfiguracaoSistema } from '../../data/queries'
 import { useAgora, useHoje } from '../../data/relogio'
-import { rotaDev } from '../../domain/acesso'
+import { quemDaExecucao, rotaDev } from '../../domain/acesso'
 import { formatarData, formatarDataHora } from '../../domain/datas'
 import { carenciaDe, descreverVencimento, resumoCobranca, type MotivoAtencao } from '../../domain/planos'
 import { saudeDoRobo } from '../../domain/robo'
@@ -132,6 +132,8 @@ export default function VisaoGeral() {
   const contas = useContasAdmin()
 
   const emailPorId = new Map((contas.data ?? []).map((c) => [c.id, c.email]))
+  const organizacoesLista = useOrganizacoesAdmin()
+  const nomePorOrganizacao = new Map((organizacoesLista.data ?? []).map((o) => [o.id, o.nome || '(sem nome)']))
   const falhas = (execucoes.data ?? []).filter((x) => x.status === 'falha').slice(0, 5)
   const m = metricas.data
   const webhook = sistema.data?.n8n_webhook_url.trim()
@@ -254,10 +256,10 @@ export default function VisaoGeral() {
                 <tr key={x.id}>
                   <td className="whitespace-nowrap">{formatarDataHora(x.executado_em)}</td>
                   <td data-label="Conta">
-                    {x.user_id ? (emailPorId.get(x.user_id) ?? x.user_id) : 'Geral (antes de identificar a conta)'}
+                    {quemDaExecucao(x, emailPorId, nomePorOrganizacao)}
                   </td>
-                  <td data-label="Detalhe" className="max-w-md text-xs break-words text-muted">
-                    {(x.detalhe ?? '').slice(0, 300)}
+                  <td data-label="Detalhe" className="max-w-md text-xs break-words whitespace-pre-wrap text-muted">
+                    {x.detalhe ?? ''}
                   </td>
                 </tr>
               ))}

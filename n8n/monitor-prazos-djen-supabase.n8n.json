@@ -2,9 +2,9 @@
   "nodes": [
     {
       "parameters": {
-        "sendTo": "={{ $json.suporte }}",
-        "subject": "={{ $json.assunto }}",
-        "message": "={{ $json.html }}",
+        "sendTo": "={{ $('Falha Geral').first().json.suporte }}",
+        "subject": "={{ $('Falha Geral').first().json.assunto }}",
+        "message": "={{ $('Falha Geral').first().json.html }}",
         "options": {
           "appendAttribution": false
         }
@@ -14,8 +14,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        15120,
-        3072
+        15600,
+        3076
       ],
       "executeOnce": true,
       "webhookId": "a0348662-22aa-4c5b-b50d-dd21e7ff5884",
@@ -29,7 +29,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Montar Lote falhou depois das 3 tentativas: o robô não sabe quais organizações processar\n// e não consegue gravar a falha no Histórico (o 401 de chave inválida cai aqui). Avisa o suporte.\nconst cfg = $('Configurar').first().json;\n// O Buscar agora já mostra o erro a quem clicou; não manda um e-mail por clique.\nif (cfg.origem === 'site') return [];\nif (!cfg.suporte || cfg.suporte.includes('troque-este')) return [];\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst erro = $input.first().json.error || $input.first().json || {};\nconst mensagem = [erro.message, erro.description].filter(Boolean).join(' - ') || JSON.stringify(erro).slice(0, 500);\nconst quando = DateTime.now().setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy HH:mm');\nconst rodada = cfg.origem === 'agendado' ? 'agendada das ' + cfg.turno + ':00' : 'manual';\nconst dica = /401|invalid api key|unauthorized/i.test(mensagem)\n  ? '<p><b>401 / Invalid API key:</b> a chave da credencial <b>Supabase API</b> do n8n está errada ou incompleta. '\n    + 'Copie de novo a chave secreta em Supabase → Project Settings → API Keys e cole sem espaços.</p>'\n  : '';\nreturn [{ json: {\n  suporte: cfg.suporte,\n  assunto: '[Prazos] FALHA GERAL do robô - nenhuma organização foi consultada',\n  html: '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">'\n    + '<h2>O robô não conseguiu montar o lote</h2>'\n    + '<p>Rodada ' + esc(rodada) + ' de ' + esc(quando) + ': o nó <b>Montar Lote</b> falhou depois de 3 tentativas. '\n    + 'Nenhuma organização foi consultada e nada foi gravado no Histórico.</p>'\n    + '<p><b>Erro:</b> <code>' + esc(mensagem) + '</code></p>' + dica\n    + '<p style=\"color:#777;font-size:12px\">Confira a execução em Executions no n8n. O painel dev mostra o alerta de robô parado enquanto não houver execução gravada.</p></div>',\n} }];"
+        "jsCode": "// Montar Lote falhou depois das 3 tentativas: o robô não sabe quais organizações processar,\n// então a falha não tem organização. Grava em Execuções (nó seguinte) e avisa o suporte.\nconst cfg = $('Configurar').first().json;\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst erro = $input.first().json.error || $input.first().json || {};\nconst mensagem = [erro.message, erro.description].filter(Boolean).join(' - ') || JSON.stringify(erro).slice(0, 500);\nconst quando = DateTime.now().setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy HH:mm');\nconst rodada = cfg.origem === 'agendado' ? 'agendada das ' + cfg.turno + ':00' : cfg.origem === 'site' ? 'do Buscar agora' : 'manual';\nconst dica = /401|invalid api key|unauthorized/i.test(mensagem)\n  ? '<p><b>401 / Invalid API key:</b> a chave da credencial <b>Supabase API</b> do n8n está errada ou incompleta. '\n    + 'Copie de novo a chave secreta em Supabase → Project Settings → API Keys e cole sem espaços.</p>'\n  : '';\nconst suporteValido = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.suporte || '') && !String(cfg.suporte).includes('troque-este-endereco');\nreturn [{ json: {\n  origem: cfg.origem,\n  detalhe: ('FALHA GERAL: o nó Montar Lote falhou após 3 tentativas e nenhuma organização foi consultada. ' + mensagem).slice(0, 2000),\n  // O Buscar agora já mostra o erro a quem clicou; não manda um e-mail por clique.\n  enviar_email: cfg.origem !== 'site' && suporteValido,\n  suporte: cfg.suporte,\n  assunto: '[Prazos] FALHA GERAL do robô - nenhuma organização foi consultada',\n  html: '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">'\n    + '<h2>O robô não conseguiu montar o lote</h2>'\n    + '<p>Rodada ' + esc(rodada) + ' de ' + esc(quando) + ': o nó <b>Montar Lote</b> falhou depois de 3 tentativas. '\n    + 'Nenhuma organização foi consultada.</p>'\n    + '<p><b>Erro:</b> <code>' + esc(mensagem) + '</code></p>' + dica\n    + '<p style=\"color:#777;font-size:12px\">A falha também fica em Execuções no painel dev, se o banco estiver acessível. Confira Executions no n8n.</p></div>',\n} }];"
       },
       "id": "e33fcfde-2e2b-4d25-b67c-1817ede88286",
       "name": "Falha Geral",
@@ -37,7 +37,7 @@
       "typeVersion": 2,
       "position": [
         14880,
-        3072
+        3076
       ]
     },
     {
@@ -166,7 +166,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Um e-mail por membro, com a janela de alerta e a preferência (\"meus\" ou \"todos\") de cada um.\n// Buscar agora: só quem clicou. Turno das 12:00: só quem tem publicação nova.\nconst org = $('Uma organização por vez').first().json;\nconst cfg = $('Configurar').first().json;\nconst resultado = $('Resultado').first().json;\nconst resposta = $input.first().json || {};\nconst TZ = 'America/Sao_Paulo';\nconst hoje = DateTime.now().setZone(TZ).startOf('day');\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst br = iso => (iso ? DateTime.fromISO(String(iso).slice(0, 10)).toFormat('dd/MM/yyyy') : '-');\nconst mensagem = e => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'erro desconhecido');\n\nconst problemas = resultado.detalhe ? [resultado.detalhe] : [];\nif (resposta.error) problemas.push('Erro ao registrar a execução: ' + mensagem(resposta.error));\nconst falhou = resultado.falhou || Boolean(resposta.error);\nconst suporteValido = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.suporte) && !cfg.suporte.includes('troque-este-endereco');\nconst suporte = {\n  avisar_suporte: falhou && suporteValido,\n  suporte: cfg.suporte,\n  assunto_suporte: '[Despert] Falha na execução de ' + org.nome + ' (' + org.origem + ')',\n  html_suporte: '<p>Execução do robô falhou para a organização <b>' + esc(org.nome) + '</b> (' + esc(org.organizacao_id) + ').</p>'\n    + '<pre style=\"white-space:pre-wrap\">' + esc(problemas.join('\\n').slice(0, 4000)) + '</pre>',\n};\n\nlet destinatarios = Array.isArray(resposta.destinatarios) ? resposta.destinatarios : [];\nif (org.origem === 'site') destinatarios = destinatarios.filter(d => d.user_id === org.autor);\nif (cfg.turno === '12') destinatarios = destinatarios.filter(d => (d.novas || []).length > 0);\n\nfunction situacao(d) {\n  if (d < 0) return '<b style=\"color:#b00020\">VENCIDO há ' + -d + ' dia(s)</b>';\n  if (d === 0) return '<b style=\"color:#b00020\">VENCE HOJE</b>';\n  if (d === 1) return '<b style=\"color:#d35400\">Vence amanhã</b>';\n  return 'Em ' + d + ' dias';\n}\nconst TH = 'style=\"text-align:left;padding:6px;border-bottom:2px solid #333;background:#f2f2f2\"';\nconst TD = 'style=\"padding:6px;border-bottom:1px solid #ddd;vertical-align:top\"';\nconst link = r => (r.link ? '<a href=\"' + esc(r.link) + '\">abrir</a>' : '');\nconst cnj = n => { const d = String(n ?? '').replace(/\\D/g, ''); return d.length === 20 ? d.replace(/^(\\d{7})(\\d{2})(\\d{4})(\\d)(\\d{2})(\\d{4})$/, '$1-$2.$3.$4.$5.$6') : String(n ?? ''); };\nconst tabela = (cabecalho, linhas) =>\n  '<table style=\"border-collapse:collapse;width:100%\"><tr>' + cabecalho.map(h => '<th ' + TH + '>' + h + '</th>').join('') + '</tr>' +\n  linhas.map(cols => '<tr>' + cols.map(c => '<td ' + TD + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';\n\nfunction avisoDaEtapa(d) {\n  if (d.papel !== 'administrador') return '';\n  if (resposta.etapa === 'aviso') {\n    return '<div style=\"border:1px solid #d35400;background:#fff4e5;padding:10px;margin-bottom:16px\">'\n      + '<b>O pagamento do Despert está vencido.</b> A partir de ' + esc(br(resposta.leitura_em))\n      + ' a organização fica em somente leitura, e em ' + esc(br(resposta.suspensa_em))\n      + ' o robô para de buscar. Fale com o suporte para regularizar.</div>';\n  }\n  if (resposta.etapa === 'leitura') {\n    return '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b>Organização em somente leitura.</b> O robô continua buscando até ' + esc(br(resposta.suspensa_em))\n      + '. Fale com o suporte para reativar.</div>';\n  }\n  return '';\n}\n\nconst itens = destinatarios.map(d => {\n  const janela = Number(d.dias_alerta) || 7;\n  const alertas = (d.alertas || [])\n    .map(r => ({ ...r, _dias: Math.round(DateTime.fromISO(String(r.vencimento).slice(0, 10), { zone: TZ }).diff(hoje, 'days').days) }))\n    .sort((a, b) => a._dias - b._dias);\n  const novas = falhou && !(d.novas || []).length ? [] : (d.novas || []);\n  const meus = d.escopo === 'meus';\n\n  let html = '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">';\n  html += '<h2>Despert - ' + esc(resposta.organizacao || org.nome) + ' - ' + hoje.toFormat('dd/MM/yyyy') + '</h2>';\n  html += avisoDaEtapa(d);\n  if (falhou) {\n    html += '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b style=\"color:#b00020\">Não foi possível concluir a consulta ao Diário (DJEN).</b> '\n      + 'Verifique as publicações manualmente hoje em <a href=\"https://comunica.pje.jus.br/\">comunica.pje.jus.br</a>.'\n      + '<pre style=\"white-space:pre-wrap;font-size:12px\">' + esc(problemas.join('\\n').slice(0, 2000)) + '</pre></div>';\n  }\n  if (!alertas.length && !novas.length) {\n    html += '<p>Nenhum prazo ' + (meus ? 'seu ' : '') + 'em alerta nos próximos ' + janela + ' dias e nenhuma publicação nova no Diário.</p>';\n  } else {\n    html += '<h3>Prazos ' + (meus ? 'seus ' : '') + 'em alerta (próximos ' + janela + ' dias e vencidos não cumpridos)</h3>';\n    html += alertas.length\n      ? tabela(['Situação', 'Vencimento', 'Processo', 'Tribunal', 'Tipo', 'Responsável', 'Link'],\n          alertas.map(r => [situacao(r._dias), esc(br(r.vencimento)), esc(r.processo), esc(r.tribunal), esc(r.tipo), esc(r.responsavel), link(r)]))\n      : '<p>Nenhum prazo pendente nessa janela.</p>';\n    html += '<h3>Novas publicações no DJEN (' + novas.length + ')</h3>';\n    html += novas.length\n      ? tabela(['Vencimento', 'Prazo', 'Processo', 'Tribunal / Órgão', 'Tipo', 'Responsável', 'Trecho', 'Link'],\n          novas.map(r => [\n            '<b>' + esc(br(r.vencimento)) + '</b>',\n            esc(r.prazo_dias) + ' dias<br><small>' + esc(r.origem_prazo) + '</small>',\n            esc(r.processo),\n            esc(r.tribunal) + '<br><small>' + esc(r.orgao) + '</small>',\n            esc(r.tipo),\n            esc(r.responsavel),\n            '<small>' + esc(r.trecho) + '...</small>',\n            link(r),\n          ]))\n      : '<p>Nenhuma publicação nova desde a última verificação.</p>';\n  }\n  const parados = d.parados || {};\n  const listaParados = Array.isArray(parados.itens) ? parados.itens : [];\n  if (cfg.turno !== '12' && listaParados.length) {\n    const totalParados = Number(parados.total) || listaParados.length;\n    html += '<h3>Processos sem publicação há mais de ' + esc(parados.minimo || 30) + ' dias (' + totalParados + ')</h3>';\n    html += tabela(['Processo', 'Tribunal', 'Última publicação', 'Sem publicação há'],\n      listaParados.map(r => [esc(cnj(r.processo)), esc(r.tribunal), esc(br(r.ultima)), esc(r.dias) + ' dias']));\n    html += '<p style=\"color:#777;font-size:12px\">'\n      + (totalParados > listaParados.length ? 'Mostrando os ' + listaParados.length + ' mais parados. ' : '')\n      + 'Conta só publicações do DJEN, em dias corridos: andamentos que não geram publicação no Diário não aparecem aqui. '\n      + 'Para tirar da lista um processo encerrado, arquive os prazos dele no painel.</p>';\n  }\n  html += '<p style=\"color:#777;font-size:12px;margin-top:24px\">Vencimentos estimados automaticamente em dias úteis (CPC arts. 219, 220 e 224; Lei 11.419/2006, art. 4º). '\n    + 'A conferência no processo e o cumprimento do prazo são de responsabilidade do advogado. Marque o prazo como cumprido no painel para tirá-lo dos alertas. '\n    + (meus ? 'Você recebe só os seus prazos; mude em Configurações.' : 'Você recebe os prazos de toda a organização; mude em Configurações.')\n    + '</p></div>';\n\n  const assunto = (falhou ? '[Prazos] FALHA na consulta ao Diário - verifique manualmente' : '[Prazos] '\n    + (novas.length ? novas.length + ' nova(s) publicação(ões)' : 'Sem novas publicações'))\n    + (alertas.length ? ' | ' + alertas.length + ' prazo(s) em alerta' : '')\n    + (d.papel === 'administrador' && ['aviso', 'leitura'].includes(resposta.etapa) ? ' | Pagamento vencido' : '');\n\n  return { json: { email: d.email, assunto, html, ...suporte } };\n});\n\nreturn itens.length ? itens : [{ json: { _nenhum: true, ...suporte } }];"
+        "jsCode": "// Um e-mail por membro, com a janela de alerta e a preferência (\"meus\" ou \"todos\") de cada um.\n// Buscar agora: só quem clicou. Turno das 12:00: só quem tem publicação nova.\nconst org = $('Uma organização por vez').first().json;\nconst cfg = $('Configurar').first().json;\nconst resultado = $('Resultado').first().json;\n// Lê o nó Concluir Execução (e não o item de entrada): se ele falhou, o desvio de registro passa pelo meio.\nconst resposta = $('Concluir Execução').first().json || {};\nconst TZ = 'America/Sao_Paulo';\nconst hoje = DateTime.now().setZone(TZ).startOf('day');\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst br = iso => (iso ? DateTime.fromISO(String(iso).slice(0, 10)).toFormat('dd/MM/yyyy') : '-');\nconst mensagem = e => (typeof e === 'string' ? e : (e && (e.message || JSON.stringify(e))) || 'erro desconhecido');\n\nconst problemas = resultado.detalhe ? [resultado.detalhe] : [];\nif (resposta.error) problemas.push('Erro ao registrar a execução: ' + mensagem(resposta.error));\nconst falhou = resultado.falhou || Boolean(resposta.error);\nconst suporteValido = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.suporte) && !cfg.suporte.includes('troque-este-endereco');\nconst suporte = {\n  avisar_suporte: falhou && suporteValido,\n  suporte: cfg.suporte,\n  assunto_suporte: '[Despert] Falha na execução de ' + org.nome + ' (' + org.origem + ')',\n  html_suporte: '<p>Execução do robô falhou para a organização <b>' + esc(org.nome) + '</b> (' + esc(org.organizacao_id) + ').</p>'\n    + '<pre style=\"white-space:pre-wrap\">' + esc(problemas.join('\\n').slice(0, 4000)) + '</pre>',\n};\n\nlet destinatarios = Array.isArray(resposta.destinatarios) ? resposta.destinatarios : [];\nif (org.origem === 'site') destinatarios = destinatarios.filter(d => d.user_id === org.autor);\nif (cfg.turno === '12') destinatarios = destinatarios.filter(d => (d.novas || []).length > 0);\n\nfunction situacao(d) {\n  if (d < 0) return '<b style=\"color:#b00020\">VENCIDO há ' + -d + ' dia(s)</b>';\n  if (d === 0) return '<b style=\"color:#b00020\">VENCE HOJE</b>';\n  if (d === 1) return '<b style=\"color:#d35400\">Vence amanhã</b>';\n  return 'Em ' + d + ' dias';\n}\nconst TH = 'style=\"text-align:left;padding:6px;border-bottom:2px solid #333;background:#f2f2f2\"';\nconst TD = 'style=\"padding:6px;border-bottom:1px solid #ddd;vertical-align:top\"';\nconst link = r => (r.link ? '<a href=\"' + esc(r.link) + '\">abrir</a>' : '');\nconst cnj = n => { const d = String(n ?? '').replace(/\\D/g, ''); return d.length === 20 ? d.replace(/^(\\d{7})(\\d{2})(\\d{4})(\\d)(\\d{2})(\\d{4})$/, '$1-$2.$3.$4.$5.$6') : String(n ?? ''); };\nconst tabela = (cabecalho, linhas) =>\n  '<table style=\"border-collapse:collapse;width:100%\"><tr>' + cabecalho.map(h => '<th ' + TH + '>' + h + '</th>').join('') + '</tr>' +\n  linhas.map(cols => '<tr>' + cols.map(c => '<td ' + TD + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';\n\nfunction avisoDaEtapa(d) {\n  if (d.papel !== 'administrador') return '';\n  if (resposta.etapa === 'aviso') {\n    return '<div style=\"border:1px solid #d35400;background:#fff4e5;padding:10px;margin-bottom:16px\">'\n      + '<b>O pagamento do Despert está vencido.</b> A partir de ' + esc(br(resposta.leitura_em))\n      + ' a organização fica em somente leitura, e em ' + esc(br(resposta.suspensa_em))\n      + ' o robô para de buscar. Fale com o suporte para regularizar.</div>';\n  }\n  if (resposta.etapa === 'leitura') {\n    return '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b>Organização em somente leitura.</b> O robô continua buscando até ' + esc(br(resposta.suspensa_em))\n      + '. Fale com o suporte para reativar.</div>';\n  }\n  return '';\n}\n\nconst itens = destinatarios.map(d => {\n  const janela = Number(d.dias_alerta) || 7;\n  const alertas = (d.alertas || [])\n    .map(r => ({ ...r, _dias: Math.round(DateTime.fromISO(String(r.vencimento).slice(0, 10), { zone: TZ }).diff(hoje, 'days').days) }))\n    .sort((a, b) => a._dias - b._dias);\n  const novas = falhou && !(d.novas || []).length ? [] : (d.novas || []);\n  const meus = d.escopo === 'meus';\n\n  let html = '<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">';\n  html += '<h2>Despert - ' + esc(resposta.organizacao || org.nome) + ' - ' + hoje.toFormat('dd/MM/yyyy') + '</h2>';\n  html += avisoDaEtapa(d);\n  if (falhou) {\n    html += '<div style=\"border:1px solid #b00020;background:#fdecee;padding:10px;margin-bottom:16px\">'\n      + '<b style=\"color:#b00020\">Não foi possível concluir a consulta ao Diário (DJEN).</b> '\n      + 'Verifique as publicações manualmente hoje em <a href=\"https://comunica.pje.jus.br/\">comunica.pje.jus.br</a>.'\n      + '<pre style=\"white-space:pre-wrap;font-size:12px\">' + esc(problemas.join('\\n').slice(0, 2000)) + '</pre></div>';\n  }\n  if (!alertas.length && !novas.length) {\n    html += '<p>Nenhum prazo ' + (meus ? 'seu ' : '') + 'em alerta nos próximos ' + janela + ' dias e nenhuma publicação nova no Diário.</p>';\n  } else {\n    html += '<h3>Prazos ' + (meus ? 'seus ' : '') + 'em alerta (próximos ' + janela + ' dias e vencidos não cumpridos)</h3>';\n    html += alertas.length\n      ? tabela(['Situação', 'Vencimento', 'Processo', 'Tribunal', 'Tipo', 'Responsável', 'Link'],\n          alertas.map(r => [situacao(r._dias), esc(br(r.vencimento)), esc(r.processo), esc(r.tribunal), esc(r.tipo), esc(r.responsavel), link(r)]))\n      : '<p>Nenhum prazo pendente nessa janela.</p>';\n    html += '<h3>Novas publicações no DJEN (' + novas.length + ')</h3>';\n    html += novas.length\n      ? tabela(['Vencimento', 'Prazo', 'Processo', 'Tribunal / Órgão', 'Tipo', 'Responsável', 'Trecho', 'Link'],\n          novas.map(r => [\n            '<b>' + esc(br(r.vencimento)) + '</b>',\n            esc(r.prazo_dias) + ' dias<br><small>' + esc(r.origem_prazo) + '</small>',\n            esc(r.processo),\n            esc(r.tribunal) + '<br><small>' + esc(r.orgao) + '</small>',\n            esc(r.tipo),\n            esc(r.responsavel),\n            '<small>' + esc(r.trecho) + '...</small>',\n            link(r),\n          ]))\n      : '<p>Nenhuma publicação nova desde a última verificação.</p>';\n  }\n  const parados = d.parados || {};\n  const listaParados = Array.isArray(parados.itens) ? parados.itens : [];\n  if (cfg.turno !== '12' && listaParados.length) {\n    const totalParados = Number(parados.total) || listaParados.length;\n    html += '<h3>Processos sem publicação há mais de ' + esc(parados.minimo || 30) + ' dias (' + totalParados + ')</h3>';\n    html += tabela(['Processo', 'Tribunal', 'Última publicação', 'Sem publicação há'],\n      listaParados.map(r => [esc(cnj(r.processo)), esc(r.tribunal), esc(br(r.ultima)), esc(r.dias) + ' dias']));\n    html += '<p style=\"color:#777;font-size:12px\">'\n      + (totalParados > listaParados.length ? 'Mostrando os ' + listaParados.length + ' mais parados. ' : '')\n      + 'Conta só publicações do DJEN, em dias corridos: andamentos que não geram publicação no Diário não aparecem aqui. '\n      + 'Para tirar da lista um processo encerrado, arquive os prazos dele no painel.</p>';\n  }\n  html += '<p style=\"color:#777;font-size:12px;margin-top:24px\">Vencimentos estimados automaticamente em dias úteis (CPC arts. 219, 220 e 224; Lei 11.419/2006, art. 4º). '\n    + 'A conferência no processo e o cumprimento do prazo são de responsabilidade do advogado. Marque o prazo como cumprido no painel para tirá-lo dos alertas. '\n    + (meus ? 'Você recebe só os seus prazos; mude em Configurações.' : 'Você recebe os prazos de toda a organização; mude em Configurações.')\n    + '</p></div>';\n\n  const assunto = (falhou ? '[Prazos] FALHA na consulta ao Diário - verifique manualmente' : '[Prazos] '\n    + (novas.length ? novas.length + ' nova(s) publicação(ões)' : 'Sem novas publicações'))\n    + (alertas.length ? ' | ' + alertas.length + ' prazo(s) em alerta' : '')\n    + (d.papel === 'administrador' && ['aviso', 'leitura'].includes(resposta.etapa) ? ' | Pagamento vencido' : '');\n\n  return { json: { email: d.email, assunto, html, ...suporte } };\n});\n\nreturn itens.length ? itens : [{ json: { _nenhum: true, ...suporte } }];"
       },
       "id": "76aa7f77-9baa-4037-9907-0e5ccb70b999",
       "name": "Montar E-mails",
@@ -502,7 +502,7 @@
     },
     {
       "parameters": {
-        "content": "## Despert - Monitor de Prazos (DJEN) por organização\n\n**Antes de ativar** (detalhes em `n8n/README.md`):\n1. Credencial **Supabase API** (Host = URL do projeto, Service Role Secret = chave secreta `sb_secret_…`) nos nós HTTP do Supabase.\n2. Credencial **Gmail** (OAuth2) nos três nós de e-mail.\n3. No nó **Configurar**, confira `SUPABASE_URL` e troque `EMAIL_SUPORTE`.\n4. Ative o fluxo e cole a **Production URL** do nó \"Disparo pelo Site\" em `/dashitecnology/n8n` no site.\n\nSeg. a sex. às 07:00 todas as organizações; às 12:00 só as com 2 buscas no plano. \"Buscar agora\" processa só a organização do token, se o site registrou o disparo.\n\n**Atenção:** vencimentos são ESTIMADOS (dias úteis do CPC). Sempre confira no processo.\n\nSe **Montar Lote** falhar (chave do Supabase inválida, banco fora do ar), o suporte recebe um e-mail: essa falha não chega ao Histórico.",
+        "content": "## Despert - Monitor de Prazos (DJEN) por organização\n\n**Antes de ativar** (detalhes em `n8n/README.md`):\n1. Credencial **Supabase API** (Host = URL do projeto, Service Role Secret = chave secreta `sb_secret_…`) nos nós HTTP do Supabase.\n2. Credencial **Gmail** (OAuth2) nos três nós de e-mail.\n3. No nó **Configurar**, confira `SUPABASE_URL` e troque `EMAIL_SUPORTE`.\n4. Ative o fluxo e cole a **Production URL** do nó \"Disparo pelo Site\" em `/dashitecnology/n8n` no site.\n\nSeg. a sex. às 07:00 todas as organizações; às 12:00 só as com 2 buscas no plano. \"Buscar agora\" processa só a organização do token, se o site registrou o disparo.\n\n**Atenção:** vencimentos são ESTIMADOS (dias úteis do CPC). Sempre confira no processo.\n\n**Falhas:** o robô grava a falha em Execuções (painel dev) em qualquer ponto: por organização, no Montar Lote (\"FALHA GERAL\") e ao concluir. Para erros não tratados em qualquer nó, importe também `erros-despert.n8n.json` e escolha-o em *Settings → Error workflow* deste fluxo. Só a chave do Supabase inválida não consegue ser gravada (nem o banco recebe a chamada): ali valem o e-mail ao suporte e o alerta de robô parado do painel.",
         "height": 480,
         "width": 640,
         "color": 4
@@ -515,6 +515,158 @@
         13840,
         2048
       ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_registrar_falha",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ origem: $json.origem, detalhe: $json.detalhe }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "d203b2f2-87f9-4b12-a4db-4891b66aad40",
+      "name": "Registrar Falha Geral",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        15120,
+        3076
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c09572a2-a097-43df-8729-e6f7f191709e",
+              "leftValue": "={{ $('Falha Geral').first().json.enviar_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b94cf6ea-af88-4286-b6a6-9de63a565ebd",
+      "name": "Avisar suporte da falha geral?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        15360,
+        3076
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configurar').first().json.supabase_url }}/rest/v1/rpc/robo_registrar_falha",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ origem: $('Uma organização por vez').first().json.origem, org: $('Uma organização por vez').first().json.organizacao_id, detalhe: 'Não foi possível registrar a execução de ' + $('Uma organização por vez').first().json.nome + ': ' + ($json.error.message || JSON.stringify($json.error)) + ($('Resultado').first().json.detalhe ? ' | Antes disso: ' + $('Resultado').first().json.detalhe : '') }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "77018802-df7d-4a11-888a-05a6d500e6ee",
+      "name": "Registrar Falha ao Concluir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        16920,
+        3172
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1108905e-1095-49c2-8fd0-e5c8a51fe0df",
+              "leftValue": "={{ Boolean($json.error) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8d0b8d3f-626e-479f-9c0e-b5f7c657a99c",
+      "name": "Concluir falhou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        16680,
+        3172
+      ]
     }
   ],
   "connections": {
@@ -522,7 +674,7 @@
       "main": [
         [
           {
-            "node": "E-mail de Falha Geral",
+            "node": "Registrar Falha Geral",
             "type": "main",
             "index": 0
           }
@@ -602,7 +754,7 @@
       "main": [
         [
           {
-            "node": "Montar E-mails",
+            "node": "Concluir falhou?",
             "type": "main",
             "index": 0
           }
@@ -754,6 +906,58 @@
         [
           {
             "node": "Configurar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Falha Geral": {
+      "main": [
+        [
+          {
+            "node": "Avisar suporte da falha geral?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar suporte da falha geral?": {
+      "main": [
+        [
+          {
+            "node": "E-mail de Falha Geral",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Concluir falhou?": {
+      "main": [
+        [
+          {
+            "node": "Registrar Falha ao Concluir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar E-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Falha ao Concluir": {
+      "main": [
+        [
+          {
+            "node": "Montar E-mails",
             "type": "main",
             "index": 0
           }

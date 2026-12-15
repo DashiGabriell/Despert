@@ -99,7 +99,7 @@ O n8n (chave `service_role`) só chama funções do banco; as regras ficam aqui 
 - `robo_convites_pendentes()` e `robo_marcar_convite_enviado(convite)`: fila dos e-mails de convite (`convites.enviado_em`).
 - Saíram na fase 4: a cópia das configurações da organização em cada membro, a visão `feriados` e a trava de monitoramentos ativos em uma organização só por pessoa.
 
-[`tests/robo_organizacao.sql`](./tests/robo_organizacao.sql) monta um Escritório e um Solo descartáveis e confere prazo único e responsável, turnos, etapas, Buscar agora, resumo por membro e a fila de convites; rode-o numa transação desfeita.
+[`tests/robo_organizacao.sql`](./tests/robo_organizacao.sql) monta um Escritório e um Solo descartáveis e confere prazo único e responsável, turnos, etapas, Buscar agora, resumo por membro, a fila de convites e o registro de falhas sem organização (`robo_registrar_falha`); rode-o numa transação desfeita.
 
 ## Auditoria e exportação
 

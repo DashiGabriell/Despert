@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   descreverAcao,
   ehModoDev,
+  execucaoCombina,
   filtrarContas,
+  filtroDaOrganizacao,
+  FILTRO_GERAL,
   interpretarTesteWebhook,
   lerAtuacao,
   MODOS_DEV,
   papelDe,
+  quemDaExecucao,
   resumirDetalhe,
   rotaDev,
   rotaInicial,
@@ -86,5 +90,40 @@ describe('filtrarContas', () => {
     const contas = [{ email: 'ana@exemplo.com' }, { email: 'bia@outro.com' }]
     expect(filtrarContas(contas, 'ANA')).toEqual([{ email: 'ana@exemplo.com' }])
     expect(filtrarContas(contas, '  ')).toHaveLength(2)
+  })
+})
+
+describe('filtro e rótulo das execuções do robô', () => {
+  const conta = { user_id: 'u1', organizacao_id: 'o1', status: 'ok' }
+  const agendada = { user_id: null, organizacao_id: 'o1', status: 'falha' }
+  const geral = { user_id: null, organizacao_id: null, status: 'falha' }
+
+  it('filtra por status', () => {
+    expect(execucaoCombina(conta, 'falha', '')).toBe(false)
+    expect(execucaoCombina(agendada, 'falha', '')).toBe(true)
+    expect(execucaoCombina(geral, 'todas', '')).toBe(true)
+  })
+
+  it('"Geral" pega só a falha sem conta e sem organização', () => {
+    expect(execucaoCombina(geral, 'todas', FILTRO_GERAL)).toBe(true)
+    expect(execucaoCombina(agendada, 'todas', FILTRO_GERAL)).toBe(false)
+    expect(execucaoCombina(conta, 'todas', FILTRO_GERAL)).toBe(false)
+  })
+
+  it('filtra por organização (inclusive as rodadas agendadas, sem conta) e por conta', () => {
+    expect(execucaoCombina(agendada, 'todas', filtroDaOrganizacao('o1'))).toBe(true)
+    expect(execucaoCombina(conta, 'todas', filtroDaOrganizacao('o1'))).toBe(true)
+    expect(execucaoCombina(conta, 'todas', filtroDaOrganizacao('o2'))).toBe(false)
+    expect(execucaoCombina(conta, 'todas', 'u1')).toBe(true)
+    expect(execucaoCombina(agendada, 'todas', 'u1')).toBe(false)
+  })
+
+  it('mostra a conta, senão a organização, senão "Geral"', () => {
+    const emails = new Map([['u1', 'ana@exemplo.com']])
+    const orgs = new Map([['o1', 'Escritório Ana']])
+    expect(quemDaExecucao(conta, emails, orgs)).toBe('ana@exemplo.com')
+    expect(quemDaExecucao(agendada, emails, orgs)).toBe('Escritório Ana')
+    expect(quemDaExecucao(geral, emails, orgs)).toBe('Geral (sem organização)')
+    expect(quemDaExecucao({ user_id: 'x', organizacao_id: null }, emails, orgs)).toBe('x')
   })
 })

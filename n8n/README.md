@@ -1,9 +1,10 @@
 # n8n — robô do Despert
 
-Dois fluxos importáveis:
+Três fluxos importáveis:
 
 - [`monitor-prazos-djen-supabase.n8n.json`](./monitor-prazos-djen-supabase.n8n.json) — o robô. Percorre as **organizações** (ADR-0007), consulta o DJEN para as OABs e processos ativos de cada uma, calcula os vencimentos, grava um prazo por publicação com o responsável certo, registra a execução e manda o resumo a cada membro.
 - [`convites-despert.n8n.json`](./convites-despert.n8n.json) — a cada 5 minutos, manda o e-mail dos convites criados ou reenviados na tela **Equipe**.
+- [`erros-despert.n8n.json`](./erros-despert.n8n.json) — rede de segurança do robô: quando ele para por erro em qualquer nó, grava a falha em **Execuções** no painel dev.
 
 As regras ficam no banco (`supabase/migrations/`, seção "robô por organização"), em funções que só a chave `service_role` executa e que são testadas em `supabase/tests/robo_organizacao.sql`. O n8n só consulta o DJEN, calcula o vencimento e manda os e-mails.
 
@@ -46,10 +47,10 @@ No n8n: **Workflows → Add workflow → ⋯ → Import from File**, uma vez par
 ### Supabase (chave secreta)
 
 1. No Supabase: **Project Settings → API Keys**, copie a chave **secreta** (`sb_secret_…`). A `service_role` em **Legacy API Keys** também funciona. É segredo: nunca vai para o site nem para o repositório.
-2. No n8n: **Credentials → Add credential → Supabase API** (o nome é livre; aqui usamos "Despert")
-   - **Host**: a URL do projeto (`https://<id-do-projeto>.supabase.co`)
+2. No n8n: **Credentials → Add credential → Supabase API**. Nesta instalação o nome é **DESPERT** (é o id que os JSON já referenciam).
+   - **Host**: `https://pcjyqwiuqphuiqgfvxqj.supabase.co`
    - **Service Role Secret**: a chave copiada, inteira e sem espaço ou quebra de linha. Uma letra a mais ou a menos e o Supabase responde 401 em todas as chamadas.
-3. Selecione essa credencial nos nós HTTP que falam com o banco: **Montar Lote**, **Gravar Prazos** e **Concluir Execução** (robô); **Ler Convites** e **Marcar Enviado** (convites). Neles, *Authentication* já vem como *Predefined Credential Type → Supabase API*.
+3. Selecione **DESPERT** nos nós HTTP que falam com o banco: **Montar Lote**, **Gravar Prazos** e **Concluir Execução** (robô); **Ler Convites** e **Marcar Enviado** (convites). Neles, *Authentication* já vem como *Predefined Credential Type → Supabase API*. Não use outra credencial Supabase do mesmo n8n (por exemplo **RotaCerta**): a chave é de outro projeto e o **Montar Lote** fecha com 401 `Invalid API key` antes de consultar o DJEN.
 
 A chave secreta ignora o RLS de propósito (ADR-0001); as funções `robo_*` só aceitam ela (ou a `service_role` legada).
 
@@ -72,7 +73,8 @@ Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado 
 
 ## 4. Ativar e ligar o site
 
-1. Salve e **ative** os dois fluxos (chave *Active* no topo). Isso liga os agendamentos e a Production URL do webhook.
+1. Selecione a credencial **Supabase** também no nó **Registrar Falha** do fluxo de erros. Salve e **ative** os três fluxos (chave *Active* no topo). Isso liga os agendamentos e a Production URL do webhook.
+   Depois, no fluxo do robô: **⋯ → Settings → Error workflow** e escolha *Despert - Registro de falhas do robô*. Sem isso o n8n não chama o fluxo de erros. Não ligue-o ao de convites (roda a cada 5 minutos e uma falha repetida lotaria o painel).
 2. Abra o nó **Disparo pelo Site** e copie a **Production URL** (algo como `https://seu-n8n.com/webhook/monitor-prazos`). Não use a *Test URL*.
 3. Entre no site com a conta dev, abra `/dashitecnology/n8n`, cole essa URL, salve e clique em **Testar conexão**. O token de cada organização já vem gerado (o Administrador troca em Configurações).
 
@@ -90,6 +92,20 @@ Enquanto `EMAIL_SUPORTE` tiver o valor de exemplo, o aviso ao suporte é pulado 
 **Ordem de atualização:** importe o fluxo novo no n8n primeiro (ele aceita cabeçalho e query) e só depois publique o site.
 5. Em **Equipe**, convide um e-mail seu. Em até 5 minutos o convite chega e a linha passa de "E-mail na fila" para "E-mail enviado em…".
 6. Para rodar todas as organizações na hora, abra o robô e clique em **Test workflow** (gatilho "Executar manualmente").
+
+## Onde ficam as falhas
+
+Toda falha do robô aparece em **Execuções** (`/dashitecnology/execucoes`, filtro *Falhas*), com o detalhe completo:
+
+| Falha | Como chega ao painel | Quem aparece em "Conta" |
+| --- | --- | --- |
+| DJEN fora do ar, erro ao gravar prazos (uma organização) | `robo_concluir` com `falhou = true` | a organização |
+| `robo_concluir` falhou | nó **Registrar Falha ao Concluir** (`robo_registrar_falha`) | a organização |
+| **Montar Lote** falhou (lote não montado) | nós **Falha Geral** e **Registrar Falha Geral** | Geral (sem organização) |
+| Erro não tratado em qualquer nó (ex.: erro de código) | fluxo `erros-despert.n8n.json` | Geral (sem organização) |
+| Chave do Supabase inválida (401) | **não dá para gravar**: o banco recusa até o registro da falha | nada; valem o e-mail ao suporte (rodadas agendadas e manuais) e o alerta de robô parado na Visão geral |
+
+A função `robo_registrar_falha(origem, detalhe, org)` vem da migração `20261215000000_robo_registrar_falha.sql`: aplique-a **antes** de importar os fluxos novos.
 
 ## Problemas comuns
 
