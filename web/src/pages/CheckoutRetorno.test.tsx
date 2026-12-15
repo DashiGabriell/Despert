@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CheckoutRetorno from './CheckoutRetorno'
+
+const mocks = vi.hoisted(() => ({ registrarPagamentoEnviado: vi.fn() }))
+vi.mock('../lib/metaPixel', () => ({ registrarPagamentoEnviado: mocks.registrarPagamentoEnviado }))
 
 function renderizar(entrada: string) {
   return render(
@@ -12,6 +15,25 @@ function renderizar(entrada: string) {
 }
 
 describe('retorno do checkout', () => {
+  beforeEach(() => mocks.registrarPagamentoEnviado.mockReset())
+
+  it('avisa o pixel uma vez quando o pagamento foi enviado', () => {
+    const { rerender } = renderizar('/checkout/retorno?resultado=pago')
+    rerender(
+      <MemoryRouter initialEntries={['/checkout/retorno?resultado=pago']}>
+        <CheckoutRetorno />
+      </MemoryRouter>,
+    )
+    expect(mocks.registrarPagamentoEnviado).toHaveBeenCalledTimes(1)
+  })
+
+  it('não avisa o pixel em cancelamento, link expirado ou retorno estranho', () => {
+    for (const resultado of ['cancelado', 'expirado', 'confirmado']) {
+      renderizar('/checkout/retorno?resultado=' + resultado).unmount()
+    }
+    expect(mocks.registrarPagamentoEnviado).not.toHaveBeenCalled()
+  })
+
   it('não trata o redirecionamento como pagamento confirmado', () => {
     renderizar('/checkout/retorno?resultado=pago')
     expect(screen.getByRole('heading', { name: 'Pagamento enviado' })).toBeInTheDocument()

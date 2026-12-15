@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { resultadoDoRetorno, type ResultadoRetorno } from '../domain/checkout'
+import { registrarPagamentoEnviado } from '../lib/metaPixel'
 
 const TEXTO: Record<ResultadoRetorno, { titulo: string; corpo: string }> = {
   pago: {
@@ -19,6 +21,14 @@ const TEXTO: Record<ResultadoRetorno, { titulo: string; corpo: string }> = {
 export default function CheckoutRetorno() {
   const [parametros] = useSearchParams()
   const resultado = resultadoDoRetorno(parametros.get('resultado'))
+  // Uma vez por abertura da página (o StrictMode roda o efeito duas vezes em desenvolvimento).
+  const registrado = useRef(false)
+
+  useEffect(() => {
+    if (resultado !== 'pago' || registrado.current) return
+    registrado.current = true
+    registrarPagamentoEnviado()
+  }, [resultado])
   const texto = resultado
     ? TEXTO[resultado]
     : {

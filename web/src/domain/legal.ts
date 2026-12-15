@@ -80,7 +80,7 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
   privacidade: {
     id: 'privacidade',
     titulo: 'Política de privacidade',
-    atualizadoEm: '2026-12-14',
+    atualizadoEm: '2026-12-15',
     secoes: [
       {
         titulo: '1. Quem controla os dados',
@@ -95,7 +95,7 @@ export const DOCUMENTOS: Record<DocumentoLegalId, DocumentoLegal> = {
           'Uso do produto: nome da organização, OABs e UFs monitoradas, números de processo, prazos derivados do DJEN (incluindo teor da publicação quando disponível), feriados locais, preferências de alerta e registros de execução do robô.',
           'Pagamento: o Despert não armazena dados de cartão. A cobrança ocorre no provedor de pagamento (Asaas); recebemos confirmação de pagamento e referências necessárias para liberar o plano.',
           'Registros técnicos: logs de acesso e auditoria de ações relevantes, para segurança e suporte.',
-          'Anúncios: nas páginas públicas (início, entrada e cadastro, Termos e esta Política) usamos, somente se você aceitar no aviso de cookies, o Pixel da Meta, que grava cookies e informa à Meta a visita e a criação de uma conta, com dados técnicos como endereço IP, navegador e endereço da página. Guardamos com a conta a campanha pela qual você chegou. Não enviamos à Meta OAB, números de processo nem prazos.',
+          'Anúncios: nas páginas públicas (início, entrada e cadastro, Termos e esta Política) usamos, somente se você aceitar no aviso de cookies, o Pixel da Meta, que grava cookies e informa à Meta a visita, a criação de uma conta e, na volta do pagamento, que um pagamento foi enviado (sem valor nem plano), com dados técnicos como endereço IP, navegador e endereço da página. Guardamos com a conta a campanha pela qual você chegou. Não enviamos à Meta OAB, números de processo nem prazos.',
         ],
       },
       {

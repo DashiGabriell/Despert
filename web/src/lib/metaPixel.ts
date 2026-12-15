@@ -69,3 +69,11 @@ export function registrarCadastro(): void {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   pixel()?.('track', 'CompleteRegistration', { content_name: 'Despert - teste gratis' }, { eventID })
 }
+
+/**
+ * Volta do Asaas com o pagamento enviado. Não é compra confirmada (a URL pode ser aberta à mão e o
+ * Asaas ainda confirma depois), por isso vai como AddPaymentInfo, e não Purchase. Sem dados pessoais.
+ */
+export function registrarPagamentoEnviado(): void {
+  pixel()?.('track', 'AddPaymentInfo', { content_name: 'Despert - assinatura' })
+}
