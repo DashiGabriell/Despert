@@ -1,0 +1,229 @@
+{
+  "name": "Despert - Bot do Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Despert - Bot do Telegram\n\nLiga e desliga o Telegram de cada pessoa (ADR-0012).\n\n- `/start <código>`: vem do botão **Conectar Telegram** em Configurações; grava o chat (`robo_telegram_vincular`).\n- `/parar`: desliga o chat (`robo_telegram_desvincular`).\n- Qualquer outra mensagem: explica como ligar.\n\n1. Credencial **Telegram API** (token do @BotFather) em **Ao Receber Mensagem** e **Responder**.\n2. Credencial **Supabase API** DESPERT em **Chamar Banco**.\n3. Ative o fluxo: o n8n registra o webhook no Telegram (precisa de HTTPS público).",
+        "height": 340,
+        "width": 620,
+        "color": 4
+      },
+      "id": "d2e7ab04-ed46-5f7c-bb34-f49f5e409005",
+      "name": "Notas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "f9de2c32-1265-593c-8189-293952f9b69a",
+      "name": "Ao Receber Mensagem",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "55de092f-9fc5-50a8-a85f-903611b0b507"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Endereço do Supabase desta instalação (o mesmo dos outros fluxos; detalhes em n8n/README.md).\nconst SUPABASE_URL = 'https://pcjyqwiuqphuiqgfvxqj.supabase.co';\nconst base = SUPABASE_URL.replace(/\\/+$/, '') + '/rest/v1/rpc/';\n\nconst msg = $json.message || {};\nconst chat = msg.chat && msg.chat.id;\nif (!chat) return [];\nif (msg.chat.type !== 'private') {\n  return [{ json: { chat, rpc: '', texto: 'O Despert só manda alertas em conversa particular. Abra o bot pelo botão \"Conectar Telegram\", em Configurações.' } }];\n}\n\nconst [comando, argumento] = String(msg.text || '').trim().split(/\\s+/, 2);\nconst cmd = (comando || '').toLowerCase().replace(/@.*$/, '');\nif (cmd === '/start' && argumento) {\n  return [{ json: { chat, acao: 'vincular', rpc: base + 'robo_telegram_vincular', corpo: { codigo: argumento, chat } } }];\n}\nif (cmd === '/parar' || cmd === '/stop') {\n  return [{ json: { chat, acao: 'parar', rpc: base + 'robo_telegram_desvincular', corpo: { chat } } }];\n}\nreturn [{ json: { chat, rpc: '', texto: 'Este é o bot de alertas do Despert. Para ligar, entre no Despert, abra Configurações e toque em \"Conectar Telegram\". Para parar os alertas, mande /parar.' } }];"
+      },
+      "id": "39bbaefa-6341-5c40-86d4-3e429800dc62",
+      "name": "Ler Comando",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "2b64aa23-f0cc-5fa5-adc3-1029aca5546e",
+              "leftValue": "={{ $json.rpc }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "40e604dc-afa7-5abb-b6df-95ea020e1f12",
+      "name": "Chama o Banco?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.rpc }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.corpo) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "b9528e05-c07f-5cfc-8119-6043fdcb3650",
+      "name": "Chamar Banco",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ZUuFjnS3oSsi9xHI",
+          "name": "DESPERT"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pedido = $('Ler Comando').first().json;\nconst r = $json || {};\nlet texto;\nif (r.error) {\n  texto = 'O Despert não respondeu agora. Tente de novo em alguns minutos.';\n} else if (pedido.acao === 'vincular') {\n  if (r.ok) {\n    texto = 'Pronto! Este Telegram está ligado ao Despert' + (r.organizacao ? ' (' + r.organizacao + ')' : '') + '.\\n\\n'\n      + 'Toda manhã de dia útil você recebe aqui os prazos vencidos, os que vencem hoje, os urgentes (até 3 dias) e os que estão para conferir. Nos dias sem nada disso, o bot fica em silêncio.\\n\\n'\n      + 'Para parar, mande /parar.';\n  } else if (r.motivo === 'codigo_expirado') {\n    texto = 'Este link expirou. No Despert, abra Configurações e toque em \"Conectar Telegram\" de novo.';\n  } else {\n    texto = 'Não reconheci este link. No Despert, abra Configurações e toque em \"Conectar Telegram\" para gerar um novo.';\n  }\n} else {\n  texto = 'Pronto, os alertas do Despert pararam neste Telegram. Para voltar, use \"Conectar Telegram\" em Configurações.';\n}\nreturn [{ json: { chat: pedido.chat, texto } }];"
+      },
+      "id": "4470ff19-6c06-5f19-b450-2b6207382eb3",
+      "name": "Montar Resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "a1e84fe5-db09-5291-ac5b-3bbf0afed360",
+      "name": "Responder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Ao Receber Mensagem": {
+      "main": [
+        [
+          {
+            "node": "Ler Comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler Comando": {
+      "main": [
+        [
+          {
+            "node": "Chama o Banco?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chama o Banco?": {
+      "main": [
+        [
+          {
+            "node": "Chamar Banco",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chamar Banco": {
+      "main": [
+        [
+          {
+            "node": "Montar Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Resposta": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "none"
+  }
+}

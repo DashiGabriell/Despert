@@ -14,6 +14,7 @@ import {
   tabela,
   vazioTabela,
 } from '../components/ui'
+import { CartaoTelegram } from '../components/CartaoTelegram'
 import { usePlano } from '../data/plano'
 import {
   useConfiguracao,
@@ -85,6 +86,8 @@ export default function Configuracoes() {
             />
           )}
         </section>
+
+        <CartaoTelegram />
 
         <section className={`${cartao} p-5`}>
           <h2 className="mb-4 text-2xl font-bold text-navy">Robô da organização</h2>
